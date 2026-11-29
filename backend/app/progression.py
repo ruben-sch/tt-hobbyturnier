@@ -1,7 +1,9 @@
 """
 The round lifecycle of a tournament: Swiss rounds, then optionally a KO phase.
 
-Only one round per tournament is open at a time; tournaments run independently. A round opens
+Only one round per tournament is open at a time; tournaments run independently. Swiss rounds
+come first; once the KO phase has started there are no more Swiss rounds and no second KO
+start (deleting the KO rounds undoes that). A round opens
 with its matches and games set up, and closes once every match is completed. Errors are
 ValueErrors with a German message; callers commit.
 """
@@ -27,6 +29,8 @@ NEXT_KO_STAGE = {2: "Finale", 4: "Halbfinale"}
 
 def next_swiss_round(tournament: Tournament, db: Session) -> Round:
     _ensure_no_open_round(tournament, db)
+    if _ko_started(tournament):
+        raise ValueError("Die KO-Phase läuft bereits, es gibt keine weiteren Schweizer Runden.")
     if Team.active(db, tournament.id).count() < 2:
         raise ValueError("Es werden mindestens 2 Spieler benötigt." if tournament.is_singles
                          else "Es werden mindestens 2 Mannschaften benötigt.")
@@ -38,6 +42,8 @@ def start_ko(tournament: Tournament, team_count: int, db: Session) -> Round:
     if team_count not in KO_SEEDING:
         raise ValueError("Die KO-Runde startet mit 4 oder 8 Teams.")
     _ensure_no_open_round(tournament, db)
+    if _ko_started(tournament):
+        raise ValueError("Die KO-Phase wurde bereits gestartet.")
     standings = calculate_standings(tournament.id, db)
     if len(standings) < team_count:
         raise ValueError(f"Nicht genügend Teams vorhanden ({len(standings)} < {team_count}) für die KO-Runde.")
@@ -122,6 +128,10 @@ def delete_tournament(tournament: Tournament, db: Session) -> None:
 def _close(round_obj: Round) -> None:
     round_obj.is_completed = True
     round_obj.is_active = False
+
+
+def _ko_started(tournament: Tournament) -> bool:
+    return any(r.round_type == "ko" for r in tournament.rounds)
 
 
 def _ensure_no_open_round(tournament: Tournament, db: Session) -> None:
