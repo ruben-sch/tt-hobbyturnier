@@ -104,11 +104,11 @@ describe('AdminDashboard', () => {
       const { user, onTournamentChange } = setup({ rounds: [finishedRound, activeRound] });
 
       expect(await screen.findByText('Runde 2 (Schweizer System) läuft')).toBeInTheDocument();
-      expect(screen.getByText('FREILOS (BYE)')).toBeInTheDocument();
+      expect(screen.getByText('Freilos')).toBeInTheDocument();
       expect(screen.queryByText(/Tisch/)).not.toBeInTheDocument();
-      expect(screen.getByText('Spiel läuft...')).toBeInTheDocument();
+      expect(screen.getByText('Spiel läuft …')).toBeInTheDocument();
       expect(screen.getByText('Noch nicht begonnen')).toBeInTheDocument();
-      expect(screen.getByText('✓ Match beendet')).toBeInTheDocument();
+      expect(screen.getByText('Match beendet')).toBeInTheDocument();
       expect(screen.getAllByText('1 / 2 Einzel gespielt')).toHaveLength(2);
       expect(screen.getByText('0 / 2 Einzel gespielt')).toBeInTheDocument();
 

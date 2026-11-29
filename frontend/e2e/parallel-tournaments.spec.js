@@ -43,7 +43,7 @@ test('Zwei Turniere parallel: gemischte Ergebniseingabe, Monitor im Wechsel, Ver
     await expect(page.getByRole('button', { name: '3:1', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: '2:0', exact: true }).click();
     await expect(page.getByText('1 : 0', { exact: true }).first()).toBeVisible();
-    await page.getByRole('button', { name: '← Begegnungsauswahl' }).click();
+    await page.getByRole('button', { name: 'Begegnungsauswahl' }).click();
   });
 
   await test.step('Hallen-Monitor wechselt zwischen den Turnieren', async () => {

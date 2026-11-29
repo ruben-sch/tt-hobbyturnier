@@ -2,6 +2,131 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Design tokens (RGB channels, see tailwind.config.js). The app is light and
+   near-neutral in the club's black and white; the one accent (`win`) marks
+   live games, winners and finished matches. The Hallen-Monitor is dark
+   (html.hallen-monitor), because a bright screen in a dim hall glares. */
+:root {
+  --ground: 243 243 244;
+  --surface: 255 255 255;
+  --raised: 247 247 248;
+  --ink: 20 20 22;
+  --muted: 88 91 99;
+  --faint: 139 142 149;
+  --line: 222 222 226;
+  --win: 18 122 70;
+  --draw: 154 98 0;
+  --danger: 180 35 24;
+  color-scheme: light;
+}
+
+html.hallen-monitor {
+  --ground: 20 20 22;
+  --surface: 29 30 33;
+  --raised: 38 39 43;
+  --ink: 243 243 244;
+  --muted: 164 166 173;
+  --faint: 110 113 120;
+  --line: 48 50 54;
+  --win: 74 200 128;
+  --draw: 232 176 72;
+  --danger: 240 96 93;
+  color-scheme: dark;
+}
+
+@layer base {
+  body {
+    @apply bg-ground text-ink font-sans antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-ink ring-offset-2 ring-offset-ground;
+  }
+  ::selection {
+    @apply bg-ink text-ground;
+  }
+  button, a, select, input {
+    touch-action: manipulation;
+  }
+}
+
+/* One system: one button pair, one card, one field, one label. Buttons are
+   44px high, step on hover and press on click. */
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg text-[0.9375rem] font-semibold whitespace-nowrap
+      transition duration-150 ease-out active:translate-y-px disabled:opacity-40 disabled:pointer-events-none;
+  }
+  .btn-sm {
+    @apply h-9 px-3.5 text-sm;
+  }
+  .btn-primary {
+    @apply bg-ink text-ground hover:bg-ink/85;
+  }
+  .btn-secondary {
+    @apply bg-surface text-ink border border-line hover:border-ink/40;
+  }
+  .btn-danger {
+    @apply bg-surface text-danger border border-danger/40 hover:border-danger hover:bg-danger/5;
+  }
+  .btn-ghost {
+    @apply text-muted hover:text-ink hover:bg-ink/5;
+  }
+
+  .card {
+    @apply bg-surface border border-line rounded-xl;
+  }
+  /* A card that opens something: lifts 2px on hover. */
+  .card-link {
+    @apply card text-left transition duration-150 ease-out hover:-translate-y-0.5 hover:border-ink/30 active:translate-y-0;
+  }
+
+  .field {
+    @apply w-full h-11 bg-surface border border-line rounded-lg px-3 text-[0.9375rem] text-ink placeholder:text-faint
+      transition hover:border-ink/30 focus:border-ink focus:outline-none focus:ring-0;
+  }
+  .label {
+    @apply text-label font-medium text-muted;
+  }
+
+  .page {
+    @apply max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10;
+  }
+  .page-title {
+    @apply font-display text-4xl sm:text-5xl font-bold tracking-tight leading-none text-ink;
+  }
+  .page-lead {
+    @apply mt-2 text-base text-muted;
+  }
+  .section-title {
+    @apply text-lg font-semibold text-ink;
+  }
+
+  /* Scores and other figures: condensed display face, equal-width digits. */
+  .score {
+    @apply font-display font-bold tabular-nums tracking-tight;
+  }
+
+  /* Segmented control (view switches, admin tabs, round picker). */
+  .seg {
+    @apply inline-flex items-center gap-1 p-1 rounded-lg bg-raised border border-line;
+  }
+  .seg-item {
+    @apply h-9 px-3.5 rounded-md text-sm font-medium text-muted whitespace-nowrap transition hover:text-ink;
+  }
+  .seg-item[aria-pressed="true"],
+  .seg-item[aria-selected="true"] {
+    @apply bg-surface text-ink border border-line;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1.5 h-6 px-2 rounded-md text-label font-medium bg-raised text-muted border border-line;
+  }
+  .badge-win {
+    @apply bg-win/10 text-win border-win/25;
+  }
+}
+
 @layer utilities {
   /* Ticker animation */
   @keyframes marquee {
@@ -16,6 +141,19 @@
 
   .animate-marquee:hover {
     animation-play-state: paused;
+  }
+
+  /* The black club logo turns white on the dark monitor. */
+  html.hallen-monitor .invert-on-dark {
+    filter: invert(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

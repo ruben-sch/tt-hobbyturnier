@@ -32,7 +32,7 @@ const liveMatch = {
 
 // Opens match 42 from the list of running matches.
 async function openMatch(user) {
-  await user.click(await screen.findByText('Team Alpha vs. Team Beta'));
+  await user.click(await screen.findByRole('button', { name: /Team Alpha/ }));
   await screen.findByText(/Ergebnis eintragen/);
 }
 
@@ -132,8 +132,8 @@ describe('TableScorer', () => {
 
     expect(await screen.findByText('2 offen')).toBeInTheDocument();
     expect(screen.getByText('Einzel 1: A1 vs B2')).toBeInTheDocument();
-    expect(screen.getByText('2 : 1')).toBeInTheDocument();
     const tiles = screen.getAllByTestId('match-tile');
+    expect(tiles[0]).toHaveTextContent('Team Alpha2Team Beta1');
     expect(tiles.map((t) => [t.dataset.tournament, t.dataset.active])).toEqual([
       ['Hobby', 'true'], ['Hobby', 'false'], ['Jugend', 'true'],
     ]);
@@ -143,7 +143,7 @@ describe('TableScorer', () => {
     expect(within(tiles[2]).getByText('Jugend')).toBeInTheDocument();
     expect(within(tiles[1]).getByText(/zum Korrigieren/)).toBeInTheDocument();
 
-    await user.click(screen.getByText('Epsilon vs. Zeta'));
+    await user.click(screen.getByRole('button', { name: /Epsilon/ }));
     expect(await screen.findByText(/Ergebnis eintragen/)).toBeInTheDocument();
     expect(api.fetchMatch).toHaveBeenCalledWith(50);
     expect(screen.getByText('Jugend')).toBeInTheDocument();
