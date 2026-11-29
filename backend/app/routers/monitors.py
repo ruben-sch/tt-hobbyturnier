@@ -13,17 +13,13 @@ router = APIRouter(prefix="/api/monitors", tags=["Monitors"])
 
 @router.get("/{tournament_id}/dashboard")
 def get_monitor_dashboard(tournament_id: int, db: Session = Depends(get_db)) -> Dict[str, Any]:
-    tournament = db.query(Tournament).filter(Tournament.id == tournament_id).first()
+    tournament = db.get(Tournament, tournament_id)
     if not tournament:
         raise HTTPException(status_code=404, detail="Turnier nicht gefunden")
 
     standings = calculate_standings(tournament_id, db)
 
-    # Active round
-    active_round = db.query(Round).filter(
-        Round.tournament_id == tournament_id,
-        Round.is_active == True
-    ).order_by(Round.round_number.desc()).first()
+    active_round = tournament.open_round
 
     # Recent finished matches for the ticker
     recent_matches = db.query(TeamMatch).join(Round).filter(
@@ -43,10 +39,7 @@ def get_monitor_dashboard(tournament_id: int, db: Session = Depends(get_db)) -> 
         })
 
     # KO Tree data if KO is active or rounds exist
-    ko_rounds = db.query(Round).filter(
-        Round.tournament_id == tournament_id,
-        Round.round_type == "ko"
-    ).order_by(Round.round_number.asc()).all()
+    ko_rounds = [r for r in tournament.rounds if r.round_type == "ko"]
 
     ko_tree = []
     for kr in ko_rounds:

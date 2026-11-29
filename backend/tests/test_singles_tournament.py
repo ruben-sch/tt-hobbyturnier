@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from backend.app import match_rules
+from backend.app.match_format import SinglesFormat, TeamFormat, format_of
 
 
 def singles_tournament(client, best_of_sets=5):
@@ -154,18 +155,25 @@ def game(side, sets_a, sets_b):
 
 @pytest.mark.parametrize("round_type", ["swiss", "ko"])
 def test_rules_for_one_game(round_type):
-    open_result = match_rules.match_result(round_type, [game(None, 0, 0)], singles_count=1)
+    fmt = SinglesFormat(5)
+    open_result = fmt.match_result(round_type, [game(None, 0, 0)])
     assert (open_result.is_completed, open_result.winner_side) == (False, None)
-    result = match_rules.match_result(round_type, [game("B", 1, 3)], singles_count=1)
+    result = fmt.match_result(round_type, [game("B", 1, 3)])
     assert result == match_rules.MatchResult(1, 3, True, "B", needs_doubles=False, drop_doubles=False)
-    assert match_rules.match_result(round_type, [], singles_count=1).is_completed is False
+    assert fmt.match_result(round_type, []).is_completed is False
 
 
 def test_points_and_bye():
-    assert match_rules.singles_per_match(True) == 1 and match_rules.singles_per_match(False) == 4
-    assert match_rules.match_points(3, 1, "A", 1) == (1, 0)
-    assert match_rules.match_points(1, 3, "B", 1) == (0, 1)
-    assert match_rules.match_points(0, 0, None, 1) == (0, 0)
-    assert match_rules.match_points(3, 1, "A", 4) == (3, 1)
-    assert match_rules.bye_result(1, 3).score_a == 2
-    assert match_rules.bye_sets(5, 1) == 3
+    singles, teams = SinglesFormat(3), TeamFormat(5)
+    assert singles.match_points(3, 1, "A") == (1, 0)
+    assert singles.match_points(1, 3, "B") == (0, 1)
+    assert singles.match_points(0, 0, None) == (0, 0)
+    assert teams.match_points(3, 1, "A") == (3, 1)
+    assert singles.bye_result().score_a == 2
+    assert SinglesFormat(5).bye_sets() == 3
+
+
+def test_format_of_follows_the_tournament():
+    assert isinstance(format_of(SimpleNamespace(is_singles=True, best_of_sets=3)), SinglesFormat)
+    fmt = format_of(SimpleNamespace(is_singles=False, best_of_sets=None))
+    assert isinstance(fmt, TeamFormat) and fmt.sets_to_win == 3

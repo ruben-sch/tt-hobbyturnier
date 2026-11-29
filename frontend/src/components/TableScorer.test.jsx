@@ -25,7 +25,7 @@ const game = (id, order, extra = {}) => ({
 });
 
 const liveMatch = {
-  match_id: 42, tournament_id: 1, tournament_name: 'Testturnier', best_of_sets: 5, round_number: 1,
+  match_id: 42, tournament_id: 1, tournament_name: 'Testturnier', best_of_sets: 5, sets_to_win: 3, round_number: 1,
   team_a_name: 'Team Alpha', team_b_name: 'Team Beta', active_game_desc: 'Einzel 1: A1 vs B2',
   score_a: 0, score_b: 0, is_completed: false,
 };
@@ -79,7 +79,7 @@ describe('TableScorer', () => {
     unmount();
 
     // Best of comes with each match: its tournament may differ from the others
-    api.fetchLiveMatches.mockResolvedValue([{ ...liveMatch, best_of_sets: 3 }]);
+    api.fetchLiveMatches.mockResolvedValue([{ ...liveMatch, best_of_sets: 3, sets_to_win: 2 }]);
     render(<TableScorer tournaments={tournaments} />);
     await openMatch(user);
     expect(labels()).toEqual(['2:0', '2:1', '0:2', '1:2']);

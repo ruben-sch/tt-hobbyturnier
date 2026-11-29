@@ -1,24 +1,18 @@
 """
-The games of a team match: who plays whom in which order.
+The games of a match: who plays whom in which order.
 
-Every team has positions 1 and 2 (player 1 and 2 from registration). The singles cross over first, then
-the direct duels; the KO deciding doubles is game 5. In an Einzelturnier a match is just
-game 1 between the two players (position 1). Tables aren't tracked: the
-Turnierleitung writes the table number on the match sheet by hand.
+Every team has positions 1 and 2 (player 1 and 2 from registration); the match format's
+layout says which positions meet in which game (match_format). The KO deciding doubles of
+a team match is game 5. Tables aren't tracked: the Turnierleitung writes the table number
+on the match sheet by hand.
 """
 from typing import Dict
 
 from sqlalchemy.orm import Session
 
+from backend.app.match_format import MatchFormat
 from backend.app.models import IndividualGame, TeamMatch
 
-# game_order -> (position of team A, position of team B)
-SINGLES = {
-    1: (1, 2),
-    2: (2, 1),
-    3: (1, 1),
-    4: (2, 2),
-}
 DOUBLES_ORDER = 5
 
 
@@ -34,11 +28,10 @@ def _positions(match: TeamMatch) -> Dict[str, Dict[int, str]]:
     }
 
 
-def create_games(match: TeamMatch, db: Session, is_singles: bool = False) -> None:
-    """Creates the 4 singles of a match from its players at position 1 and 2; one game in an Einzelturnier."""
+def create_games(match: TeamMatch, fmt: MatchFormat, db: Session) -> None:
+    """Creates the games of a match from its players at position 1 and 2, as the format lays them out."""
     players = _positions(match)
-    layout = {1: (1, 1)} if is_singles else SINGLES
-    for order, (pos_a, pos_b) in layout.items():
+    for order, (pos_a, pos_b) in fmt.layout.items():
         db.add(IndividualGame(
             team_match_id=match.id,
             game_order=order,

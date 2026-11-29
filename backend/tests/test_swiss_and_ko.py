@@ -138,3 +138,21 @@ def test_ko_phase_and_deciding_doubles(db_session):
     doubles_game = add_deciding_doubles(match1, db_session)
     assert doubles_game.game_order == 5
     assert doubles_game.is_doubles == True
+
+
+def test_compute_standings_without_a_database():
+    from types import SimpleNamespace
+
+    from backend.app.match_format import SinglesFormat
+    from backend.app.swiss_system import compute_standings
+
+    players = [SimpleNamespace(id=i, name=f"P{i}", player1_name=f"P{i}", player2_name="") for i in (1, 2, 3)]
+    game = SimpleNamespace(sets_won_a=3, sets_won_b=1)
+    matches = [
+        SimpleNamespace(team_a_id=1, team_b_id=2, winner_team_id=1, score_a=3, score_b=1, individual_games=[game]),
+        SimpleNamespace(team_a_id=3, team_b_id=None, winner_team_id=3, score_a=3, score_b=0, individual_games=[]),
+    ]
+    rows = compute_standings(players, matches, SinglesFormat(5))
+    assert [(r["team_id"], r["game_points"], r["buchholz"], r["sets_won"]) for r in rows] == [
+        (3, 1, 0.0, 3), (1, 1, 0.0, 3), (2, 0, 1.0, 1),  # the bye drops no set: better set difference
+    ]

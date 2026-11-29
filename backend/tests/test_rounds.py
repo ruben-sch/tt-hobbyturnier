@@ -178,3 +178,19 @@ def test_deleting_the_ko_rounds_ends_the_ko_phase(client, t_id, add_teams, play)
     for r in reversed(client.get(f"/api/tournaments/{t_id}/rounds").json()):
         assert client.delete(f"/api/rounds/{r['id']}").status_code == 200
     assert client.get(f"/api/tournaments/{t_id}").json()["ko_enabled"] is False
+
+
+def test_withdrawn_team_takes_its_results_with_it(client, t_id, add_teams, play):
+    """Decided 2026-11-29: a deleted team's matches no longer count for its opponents either."""
+    ids = add_teams(t_id, 2)
+    r = next_swiss(client, t_id).json()
+    [m] = r["team_matches"]
+    play(m["id"], "AAAA")
+    winner = m["team_a_id"]
+    loser = next(i for i in ids if i != winner)
+    before = {s["team_id"]: s for s in client.get(f"/api/tournaments/{t_id}/standings").json()}
+    assert (before[winner]["won_matches"], before[winner]["game_points"]) == (1, 4)
+
+    client.delete(f"/api/tournaments/{t_id}/teams/{loser}")
+    [row] = client.get(f"/api/tournaments/{t_id}/standings").json()
+    assert (row["team_id"], row["matches_played"], row["game_points"], row["sets_won"]) == (winner, 0, 0, 0)

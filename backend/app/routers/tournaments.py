@@ -10,8 +10,8 @@ from backend.app import progression
 from backend.app.archive_pdf import build_archive_pdf
 from backend.app.auth import require_admin
 from backend.app.database import get_db
+from backend.app.match_format import format_of
 from backend.app.models import Tournament
-from backend.app.routers.teams import new_team
 from backend.app.schemas import (
     StandingsRow,
     TournamentCreate,
@@ -113,6 +113,7 @@ def get_standings(tournament_id: int, db: Session = Depends(get_db)):
 async def import_teams_csv(tournament_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)):
     """2er-Teams: Teamname;Spieler 1;Spieler 2 per row. Einzelturnier: the player's name in the first column."""
     tournament = _get(tournament_id, db)
+    fmt = format_of(tournament)
     content = await file.read()
     text = content.decode("utf-8-sig", errors="ignore")
     reader = csv.reader(io.StringIO(text), delimiter=";" if ";" in text else ",")
@@ -125,7 +126,7 @@ async def import_teams_csv(tournament_id: int, file: UploadFile = File(...), db:
         if row[0].strip().lower() in HEADER_CELLS:
             continue
         try:
-            team = new_team(tournament, *row[:3])
+            team = fmt.new_team(tournament.id, *row[:3])
         except ValueError:
             continue  # incomplete row
         db.add(team)
@@ -133,30 +134,17 @@ async def import_teams_csv(tournament_id: int, file: UploadFile = File(...), db:
 
     db.commit()
     await ws_manager.broadcast({"type": "TEAMS_UPDATED", "tournament_id": tournament_id})
-    unit = "Spieler" if tournament.is_singles else "Teams"
-    return {"message": f"{len(imported)} {unit} erfolgreich importiert", "teams": imported}
+    return {"message": f"{len(imported)} {fmt.unit} erfolgreich importiert", "teams": imported}
 
 
 @router.get("/{tournament_id}/export/csv")
 def export_standings_csv(tournament_id: int, db: Session = Depends(get_db)):
-    singles = _get(tournament_id, db).is_singles
-    standings = calculate_standings(tournament_id, db)
-
+    fmt = format_of(_get(tournament_id, db))
     output = io.StringIO()
     writer = csv.writer(output, delimiter=";")
-    # An Einzelturnier has no player columns (the player is the name) and no draws
-    names = ["Platz", "Spieler"] if singles else ["Platz", "Mannschaft", "Spieler 1", "Spieler 2"]
-    results = ["Spiele", "S", "N"] if singles else ["Spiele", "S", "U", "N", "Spielpunkte", "Gegenpunkte"]
-    writer.writerow(names + results + ["Buchholz", "Sätze+", "Sätze-", "Satz-Diff"])
-
-    for s in standings:
-        name_cells = [s["rank"], s["team_name"]] + ([] if singles else [s["player1"], s["player2"]])
-        result_cells = (
-            [s["matches_played"], s["won_matches"], s["lost_matches"]] if singles else
-            [s["matches_played"], s["won_matches"], s["drawn_matches"], s["lost_matches"],
-             s["game_points"], s["game_points_lost"]]
-        )
-        writer.writerow(name_cells + result_cells + [s["buchholz"], s["sets_won"], s["sets_lost"], s["set_diff"]])
+    writer.writerow(fmt.standings_csv_header())
+    for s in calculate_standings(tournament_id, db):
+        writer.writerow(fmt.standings_csv_row(s))
 
     output.seek(0)
     return StreamingResponse(

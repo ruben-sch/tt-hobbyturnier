@@ -26,7 +26,6 @@ class TeamResponse(TeamBase):
 class TournamentBase(BaseModel):
     name: str
     swiss_rounds_count: int = 5
-    ko_enabled: bool = False
     ko_teams_count: int = 4
     best_of_sets: int = 5
     is_singles: bool = False  # Einzelturnier; only set at creation
@@ -39,7 +38,6 @@ class TournamentCreate(TournamentBase):
 class TournamentUpdate(BaseModel):
     name: Optional[str] = None
     swiss_rounds_count: Optional[int] = None
-    ko_enabled: Optional[bool] = None
     ko_teams_count: Optional[int] = None
     best_of_sets: Optional[int] = None
     is_active: Optional[bool] = None  # False: abschließen, True: wieder öffnen
@@ -48,7 +46,8 @@ class TournamentUpdate(BaseModel):
 class TournamentResponse(TournamentBase):
     id: int
     is_active: bool
-    current_round_number: int
+    current_round_number: int  # derived from the rounds
+    ko_enabled: bool  # the KO phase has started (derived from the rounds)
     created_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
