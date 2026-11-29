@@ -4,14 +4,7 @@ import { useLiveEvent, MATCH_EVENTS, TEAM_EVENTS } from '../hooks/useLiveEvents'
 import { useAppBaseUrl, startPageUrl } from '../hooks/useAppBaseUrl';
 import { QRCodeSVG } from 'qrcode.react';
 import { pairNames } from '../lib/tournamentFormat';
-import { 
-  Maximize2, 
-  RefreshCw, 
-  Activity, 
-  Trophy, 
-  Clock,
-  CheckCircle2
-} from 'lucide-react';
+import { Maximize2, RefreshCw, Check } from 'lucide-react';
 
 // Class on <html> while the monitor is shown. index.css scales rem with the
 // screen from lg up (where the split view kicks in): bounded by width and by
@@ -32,7 +25,7 @@ export function MonitorClock() {
   return (
     <div
       data-testid="monitor-clock"
-      className="font-mono font-black text-3xl sm:text-4xl leading-none text-white tabular-nums"
+      className="score text-4xl sm:text-5xl leading-none text-ink"
     >
       {time}
     </div>
@@ -49,30 +42,30 @@ function GameRow({ game }) {
   const winA = game.is_completed && game.sets_a > game.sets_b;
   const winB = game.is_completed && game.sets_b > game.sets_a;
   const name = (won) => (won
-    ? 'text-emerald-300 font-bold'
-    : game.is_completed || game.is_running ? 'text-slate-100' : 'text-slate-500');
+    ? 'text-win font-semibold'
+    : game.is_completed || game.is_running ? 'text-ink' : 'text-faint');
   return (
     <div
       data-testid="monitor-game"
       data-running={game.is_running}
-      className={`grid grid-cols-[1.5rem_1fr_auto_1fr] sm:grid-cols-[2.25rem_1fr_auto_1fr] items-center gap-1.5 sm:gap-2 rounded-lg px-1 sm:px-2 py-0.5 text-sm sm:text-lg ${
-        game.is_running ? 'bg-sky-500/20 ring-1 ring-sky-400/60' : ''
+      className={`grid grid-cols-[1.5rem_1fr_auto_1fr] sm:grid-cols-[2.25rem_1fr_auto_1fr] items-center gap-1.5 sm:gap-2 rounded-md px-1 sm:px-2 py-0.5 text-sm sm:text-lg ${
+        game.is_running ? 'bg-win/10 ring-1 ring-inset ring-win/40' : ''
       }`}
     >
-      <span className={`font-mono font-bold text-xs sm:text-base ${game.is_running ? 'text-sky-300' : 'text-slate-500'}`}>
+      <span className={`text-xs sm:text-base font-medium tabular-nums ${game.is_running ? 'text-win' : 'text-faint'}`}>
         {gameLabel(game)}
       </span>
       <span className={`truncate text-right ${name(winA)}`}>{game.player_a_name}</span>
-      <span className="min-w-[3.5rem] sm:min-w-[4.5rem] text-center font-mono font-bold">
+      <span className="min-w-[3.5rem] sm:min-w-[4.5rem] text-center">
         {game.is_completed ? (
-          <span className="text-white">{game.sets_a}:{game.sets_b}</span>
+          <span className="score text-xl sm:text-2xl text-ink">{game.sets_a}:{game.sets_b}</span>
         ) : game.is_running ? (
-          <span className="inline-flex items-center gap-1.5 text-sky-300 text-sm sm:text-base uppercase">
-            <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 text-win text-sm sm:text-base font-semibold">
+            <span className="w-2 h-2 rounded-full bg-win" />
             läuft
           </span>
         ) : (
-          <span className="text-slate-600">–</span>
+          <span className="text-faint">–</span>
         )}
       </span>
       <span className={`truncate ${name(winB)}`}>{game.player_b_name}</span>
@@ -89,31 +82,31 @@ function MatchCard({ match: m, idx, singles }) {
     <div
       data-testid="monitor-match"
       data-completed={m.is_completed}
-      className={`bg-slate-900/90 border-2 ${
-        m.is_completed ? 'border-emerald-500/70 opacity-60' : 'border-sky-500/50'
-      } rounded-2xl p-3 shadow-xl shadow-sky-500/5`}
+      className={`bg-surface border rounded-xl p-3 ${
+        m.is_completed ? 'border-win/40 opacity-60' : 'border-line'
+      }`}
     >
       <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1">
         <span
           title={m.is_completed ? 'Fertig' : undefined}
-          className={`w-full sm:w-auto sm:min-w-[3rem] flex sm:flex-col items-center gap-1 sm:gap-0 rounded-lg px-1.5 py-0.5 font-black uppercase whitespace-nowrap ${
-            m.is_completed ? 'bg-emerald-500/15 text-emerald-400' : 'bg-sky-500/15 text-sky-400'
+          className={`w-full sm:w-auto sm:min-w-[2.75rem] flex sm:flex-col items-center gap-1 sm:gap-0 whitespace-nowrap ${
+            m.is_completed ? 'text-win' : 'text-muted'
           }`}
         >
-          <span className="flex items-center gap-1 text-xs">
-            {m.is_completed && <CheckCircle2 className="w-3.5 h-3.5" />}
+          <span className="flex items-center gap-1 text-xs font-medium">
+            {m.is_completed && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
             {table.caption}
           </span>
-          <span className="text-sm sm:text-xl leading-none">{table.value}</span>
+          <span className="score text-base sm:text-3xl leading-none text-ink">{table.value}</span>
           {m.is_completed && <span className="sm:hidden text-xs ml-1">Fertig</span>}
         </span>
-        <span className="flex-1 min-w-0 font-bold text-lg sm:text-2xl text-white truncate text-right">
+        <span className="flex-1 min-w-0 font-semibold text-lg sm:text-2xl text-ink truncate text-right">
           {m.team_a_name}
         </span>
-        <span className="bg-slate-950/80 rounded-xl px-2.5 border border-slate-800 font-mono text-3xl sm:text-4xl font-black text-emerald-400 whitespace-nowrap">
+        <span className="score min-w-[5.5rem] text-center rounded-lg bg-raised px-2.5 py-0.5 text-4xl sm:text-[2.75rem] leading-none text-ink whitespace-nowrap">
           {m.score_a}:{m.score_b}
         </span>
-        <span className="flex-1 min-w-0 font-bold text-lg sm:text-2xl text-white truncate">
+        <span className="flex-1 min-w-0 font-semibold text-lg sm:text-2xl text-ink truncate">
           {m.team_b_name}
         </span>
       </div>
@@ -123,7 +116,7 @@ function MatchCard({ match: m, idx, singles }) {
           {games.map((g) => <GameRow key={g.game_order} game={g} />)}
         </div>
       ) : !m.is_completed && !singles && (
-        <div className="mt-2 text-base text-slate-400 truncate">{m.active_game_desc || 'Spiel läuft'}</div>
+        <div className="mt-2 text-base text-muted truncate">{m.active_game_desc || 'Spiel läuft'}</div>
       )}
     </div>
   );
@@ -193,10 +186,10 @@ export default function HallenMonitor({ tournaments = [] }) {
 
   if (!data) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="flex items-center gap-3 text-slate-400">
-          <RefreshCw className="w-6 h-6 animate-spin text-sky-400" />
-          <span>Lade Hallen-Monitor Daten...</span>
+      <div className="flex items-center justify-center min-h-[60vh] bg-ground">
+        <div className="flex items-center gap-3 text-muted">
+          <RefreshCw className="w-5 h-5 animate-spin" />
+          <span>Lade Hallen-Monitor …</span>
         </div>
       </div>
     );
@@ -206,79 +199,76 @@ export default function HallenMonitor({ tournaments = [] }) {
   const matches = data.matches || [];
   const openCount = matches.filter(m => !m.is_completed).length;
 
-  const viewButton = (mode, label, icon = null) => (
+  const viewButton = (mode, label) => (
     <button
       onClick={() => setViewMode(mode)}
-      className={`px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1 ${
-        viewMode === mode ? 'bg-sky-500 text-white shadow' : 'text-slate-400 hover:text-white'
-      }`}
+      aria-pressed={viewMode === mode}
+      className="seg-item"
     >
-      {icon}
-      <span>{label}</span>
+      {label}
     </button>
   );
 
   const noMatches = (
-    <div className="col-span-full bg-slate-900/40 border border-dashed border-slate-800 rounded-2xl p-8 text-center text-lg text-slate-500">
+    <div className="col-span-full border border-dashed border-line rounded-xl p-8 text-center text-lg text-muted">
       Aktuell keine laufenden Begegnungen.
     </div>
   );
 
+  const sectionTitle = 'text-lg font-semibold text-muted';
+  const diff = (n) => (n > 0 ? `+${n}` : n);
+
   return (
-    <div className="min-h-[calc(100vh-4rem-1px)] bg-slate-950 text-slate-100 flex flex-col p-3 sm:p-4 lg:p-5 select-none">
+    <div className="min-h-[calc(100vh-4rem-1px)] bg-ground text-ink flex flex-col p-3 sm:p-4 lg:p-5 select-none">
 
       {/* Top Header / Status bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-12 h-12 shrink-0 rounded-xl bg-sky-500/20 border border-sky-500/30 flex items-center justify-center text-sky-400">
-            <Activity className="w-7 h-7 animate-pulse" />
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-line">
+        <div className="min-w-0">
+          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight leading-none text-ink truncate">
+            {data.tournament_name}
+          </h1>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 text-base sm:text-xl text-muted">
+            <span className="font-semibold text-ink">
+              {data.round_type === 'ko' ? `KO-Runde: ${data.ko_stage || 'Endphase'}` : `Schweizer System · Runde ${data.current_round}`}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>{openCount} aktive Paarungen</span>
           </div>
-          <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white uppercase truncate">
-              {data.tournament_name}
-            </h1>
-            {tournaments.length > 1 && (
-              <div data-testid="monitor-rotation" className="flex items-center gap-1.5 mt-0.5" title="Turniere wechseln automatisch">
-                {tournaments.map((t, i) => (
-                  <span
-                    key={t.id}
-                    className={`h-1.5 rounded-full transition-all ${i === shownIndex ? 'w-6 bg-sky-400' : 'w-1.5 bg-slate-600'}`}
-                  />
-                ))}
-                <span className="text-sm text-slate-400 ml-1">Turnier {shownIndex + 1}/{tournaments.length}</span>
-              </div>
-            )}
-            <div className="flex flex-wrap items-center gap-x-2 text-sm sm:text-lg text-slate-400">
-              <span className="font-semibold text-emerald-400">
-                {data.round_type === 'ko' ? `KO-Runde: ${data.ko_stage || 'Endphase'}` : `Schweizer System • Runde ${data.current_round}`}
-              </span>
-              <span>•</span>
-              <span>{openCount} aktive Paarungen</span>
+          {tournaments.length > 1 && (
+            <div data-testid="monitor-rotation" className="flex items-center gap-1.5 mt-2" title="Turniere wechseln automatisch">
+              {tournaments.map((t, i) => (
+                <span
+                  key={t.id}
+                  className={`h-1.5 rounded-full transition-all duration-500 ${i === shownIndex ? 'w-6 bg-ink' : 'w-1.5 bg-faint'}`}
+                />
+              ))}
+              <span className="text-sm text-muted ml-1">Turnier {shownIndex + 1}/{tournaments.length}</span>
             </div>
-          </div>
+          )}
         </div>
 
         {/* View Mode Controls */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-slate-900 border border-slate-800 p-1 rounded-xl text-xs sm:text-sm">
+        <div className="seg flex-wrap">
           {viewButton('split', 'Split-Screen')}
-          {viewButton('auto', `Auto (${intervalSec}s)`, <Clock className="w-3.5 h-3.5" />)}
+          {viewButton('auto', `Auto (${intervalSec}s)`)}
           {viewButton('tables', 'Aktuelle Paarungen')}
           {viewButton('standings', 'Nur Tabelle')}
           <button
             onClick={toggleFullscreen}
             title="Vollbild"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+            aria-label="Vollbild"
+            className="seg-item px-2.5"
           >
             <Maximize2 className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Clock above the QR code; the QR code opens the live scores on players' phones */}
-        <div className="flex flex-col items-end gap-2">
+        {/* Clock beside the QR code; the QR code opens the live scores on players' phones */}
+        <div className="flex items-center gap-5">
           <MonitorClock />
           {baseUrl && (
-            <div className="flex items-center gap-3 bg-slate-900 border border-slate-800 rounded-xl p-2 pr-4">
-              <div className="bg-white p-1.5 rounded-lg">
+            <div className="flex items-center gap-3 bg-surface border border-line rounded-xl p-2 pr-4">
+              <div className="bg-white p-1.5 rounded-md">
                 <QRCodeSVG
                   value={startPageUrl(baseUrl)}
                   size={160}
@@ -289,9 +279,9 @@ export default function HallenMonitor({ tournaments = [] }) {
                 />
               </div>
               <div className="text-sm">
-                <div className="font-bold text-sky-400 uppercase tracking-wide">Live-Spielstände</div>
-                <div className="text-slate-400">QR-Code mit dem Handy scannen</div>
-                <div className="font-mono text-slate-500 mt-1">{baseUrl.replace(/^https?:\/\//, '')}</div>
+                <div className="text-base font-semibold text-ink">Live-Spielstände</div>
+                <div className="text-muted">Mit dem Handy scannen</div>
+                <div className="text-muted mt-1 tabular-nums">{baseUrl.replace(/^https?:\/\//, '')}</div>
               </div>
             </div>
           )}
@@ -304,11 +294,8 @@ export default function HallenMonitor({ tournaments = [] }) {
         {viewMode === 'split' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 h-full">
             {/* Left 8 Cols: matches of the round with their singles */}
-            <div className="lg:col-span-8 flex flex-col gap-3">
-              <h2 className="text-lg font-bold text-sky-400 uppercase tracking-wider flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-                <span>Aktuelle Paarungen</span>
-              </h2>
+            <div className="lg:col-span-8 flex flex-col gap-2">
+              <h2 className={sectionTitle}>Aktuelle Paarungen</h2>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {matches.map((m, idx) => <MatchCard key={m.match_id} match={m} idx={idx} singles={data.is_singles} />)}
@@ -317,29 +304,28 @@ export default function HallenMonitor({ tournaments = [] }) {
             </div>
 
             {/* Right 4 Cols: Swiss Standings or KO Tree */}
-            <div className="lg:col-span-4 flex flex-col gap-3">
-              <h2 className="text-lg font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-2">
-                <Trophy className="w-5 h-5" />
-                <span>{data.round_type === 'ko' ? "KO-Turnierbaum" : "Aktuelle Tabelle"}</span>
+            <div className="lg:col-span-4 flex flex-col gap-2">
+              <h2 className={sectionTitle}>
+                {data.round_type === 'ko' ? "KO-Turnierbaum" : "Aktuelle Tabelle"}
               </h2>
 
               {data.round_type === 'ko' ? (
                 /* Compact KO Tree */
-                <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-4">
+                <div className="bg-surface border border-line rounded-xl p-4 space-y-4">
                   {data.ko_tree?.map((stage, idx) => (
                     <div key={idx} className="space-y-2">
-                      <div className="text-base font-bold text-sky-400 uppercase tracking-wide">
+                      <div className="text-base font-semibold text-muted">
                         {stage.stage}
                       </div>
                       {stage.matches.map((m, mIdx) => (
-                        <div key={mIdx} className="bg-slate-950 px-3 py-2 rounded-xl border border-slate-800/80 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-lg">
-                          <span className={`truncate ${m.winner_team_id && m.score_a > m.score_b ? "font-bold text-emerald-400" : "text-slate-300"}`}>
+                        <div key={mIdx} className="bg-raised px-3 py-2 rounded-lg grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-lg">
+                          <span className={`truncate ${m.winner_team_id && m.score_a > m.score_b ? "font-semibold text-win" : "text-muted"}`}>
                             {m.team_a}
                           </span>
-                          <span className="font-mono font-bold text-sky-400 px-2 text-xl">
+                          <span className="score px-2 text-2xl text-ink">
                             {m.score_a} : {m.score_b}
                           </span>
-                          <span className={`truncate text-right ${m.winner_team_id && m.score_b > m.score_a ? "font-bold text-emerald-400" : "text-slate-300"}`}>
+                          <span className={`truncate text-right ${m.winner_team_id && m.score_b > m.score_a ? "font-semibold text-win" : "text-muted"}`}>
                             {m.team_b}
                           </span>
                         </div>
@@ -349,34 +335,34 @@ export default function HallenMonitor({ tournaments = [] }) {
                 </div>
               ) : (
                 /* Compact Standings Table: every team, so the whole field fits next to the matches */
-                <div className="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+                <div className="bg-surface border border-line rounded-xl overflow-hidden">
                   <table className="w-full text-left text-lg table-fixed">
-                    <thead className="bg-slate-800/80 text-slate-400 font-semibold uppercase text-sm tracking-wider">
+                    <thead className="text-muted text-sm font-medium border-b border-line">
                       <tr>
-                        <th className="w-12 px-2 py-2 text-center">#</th>
-                        <th className="px-2 py-2">{data.is_singles ? 'Spieler' : 'Team'}</th>
-                        <th className="w-16 px-2 py-2 text-center">Pkt.</th>
-                        <th className="hidden sm:table-cell w-20 px-2 py-2 text-center">Buchh.</th>
-                        <th className="hidden sm:table-cell w-16 px-2 py-2 text-center">Satz</th>
+                        <th className="w-12 px-2 py-2 text-center font-medium">#</th>
+                        <th className="px-2 py-2 font-medium">{data.is_singles ? 'Spieler' : 'Team'}</th>
+                        <th className="w-16 px-2 py-2 text-center font-medium">Pkt.</th>
+                        <th className="hidden sm:table-cell w-20 px-2 py-2 text-center font-medium">Buchh.</th>
+                        <th className="hidden sm:table-cell w-16 px-2 py-2 text-center font-medium">Satz</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800">
+                    <tbody className="divide-y divide-line">
                       {data.standings?.map((row) => (
                         <tr key={row.team_id}>
-                          <td className="px-2 py-1 text-center font-bold text-sky-400">
+                          <td className="px-2 py-1 text-center text-muted tabular-nums">
                             {row.rank}
                           </td>
-                          <td className="px-2 py-1 font-bold text-white text-xl truncate">
+                          <td className="px-2 py-1 font-semibold text-ink text-xl truncate">
                             {row.team_name}
                           </td>
-                          <td className="px-2 py-1 text-center font-mono font-bold text-emerald-400 text-xl">
+                          <td className="px-2 py-1 text-center score text-2xl text-ink">
                             {row.game_points}
                           </td>
-                          <td className="hidden sm:table-cell px-2 py-1 text-center font-mono text-slate-300">
+                          <td className="hidden sm:table-cell px-2 py-1 text-center tabular-nums text-muted">
                             {row.buchholz}
                           </td>
-                          <td className="hidden sm:table-cell px-2 py-1 text-center font-mono text-slate-400">
-                            {row.set_diff > 0 ? `+${row.set_diff}` : row.set_diff}
+                          <td className="hidden sm:table-cell px-2 py-1 text-center tabular-nums text-muted">
+                            {diff(row.set_diff)}
                           </td>
                         </tr>
                       ))}
@@ -391,9 +377,8 @@ export default function HallenMonitor({ tournaments = [] }) {
         {/* FULLSCREEN AUTO CAROUSEL OR SINGLE VIEWS */}
         {(viewMode === 'tables' || (viewMode === 'auto' && autoIndex === 0)) && (
           <div>
-            <h2 className="text-2xl font-bold text-sky-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-emerald-400 animate-ping" />
-              <span>Laufende Begegnungen & Spielstände</span>
+            <h2 className="text-2xl font-semibold text-muted mb-3">
+              Laufende Begegnungen & Spielstände
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -405,45 +390,44 @@ export default function HallenMonitor({ tournaments = [] }) {
 
         {(viewMode === 'standings' || (viewMode === 'auto' && autoIndex === 1)) && (
           <div>
-            <h2 className="text-2xl font-bold text-emerald-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-              <Trophy className="w-6 h-6" />
-              <span>Gesamttabelle Schweizer System</span>
+            <h2 className="text-2xl font-semibold text-muted mb-3">
+              Gesamttabelle Schweizer System
             </h2>
 
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto shadow-2xl">
+            <div className="bg-surface border border-line rounded-xl overflow-x-auto">
               <table className="w-full text-left text-xl">
-                <thead className="bg-slate-800 text-slate-400 font-semibold uppercase text-base">
+                <thead className="text-muted text-base border-b border-line">
                   <tr>
-                    <th className="px-4 py-2 text-center">Platz</th>
-                    <th className="px-4 py-2">{data.is_singles ? 'Spieler' : 'Mannschaft'}</th>
-                    {!data.is_singles && <th className="px-4 py-2">Spieler</th>}
-                    <th className="px-4 py-2 text-center">{data.is_singles ? 'Siege' : 'Spielpunkte'}</th>
-                    <th className="px-4 py-2 text-center">Buchholz</th>
-                    <th className="px-4 py-2 text-center">Sätze</th>
+                    <th className="px-4 py-2 text-center font-medium">Platz</th>
+                    <th className="px-4 py-2 font-medium">{data.is_singles ? 'Spieler' : 'Mannschaft'}</th>
+                    {!data.is_singles && <th className="px-4 py-2 font-medium">Spieler</th>}
+                    <th className="px-4 py-2 text-center font-medium">{data.is_singles ? 'Siege' : 'Spielpunkte'}</th>
+                    <th className="px-4 py-2 text-center font-medium">Buchholz</th>
+                    <th className="px-4 py-2 text-center font-medium">Sätze</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800">
+                <tbody className="divide-y divide-line">
                   {data.standings?.map((row) => (
                     <tr key={row.team_id}>
-                      <td className="px-4 py-1.5 text-center font-bold text-sky-400 text-2xl">
+                      <td className="px-4 py-1.5 text-center text-muted text-2xl tabular-nums">
                         {row.rank}
                       </td>
-                      <td className="px-4 py-1.5 font-bold text-white text-2xl">
+                      <td className="px-4 py-1.5 font-semibold text-ink text-2xl">
                         {row.team_name}
                       </td>
                       {!data.is_singles && (
-                        <td className="px-4 py-1.5 text-slate-400 text-lg">
+                        <td className="px-4 py-1.5 text-muted text-lg">
                           {pairNames(row.player1, row.player2)}
                         </td>
                       )}
-                      <td className="px-4 py-1.5 text-center font-mono font-bold text-emerald-400 text-2xl">
+                      <td className="px-4 py-1.5 text-center score text-3xl text-ink">
                         {row.game_points} : {row.game_points_lost}
                       </td>
-                      <td className="px-4 py-1.5 text-center font-mono font-bold text-amber-400 text-2xl">
+                      <td className="px-4 py-1.5 text-center score text-3xl text-muted">
                         {row.buchholz}
                       </td>
-                      <td className="px-4 py-1.5 text-center font-mono text-slate-300">
-                        {row.sets_won}:{row.sets_lost} ({row.set_diff > 0 ? `+${row.set_diff}` : row.set_diff})
+                      <td className="px-4 py-1.5 text-center tabular-nums text-muted">
+                        {row.sets_won}:{row.sets_lost} ({diff(row.set_diff)})
                       </td>
                     </tr>
                   ))}
@@ -455,25 +439,24 @@ export default function HallenMonitor({ tournaments = [] }) {
       </div>
 
       {/* Bottom Result Ticker (Durchlaufende vorherige Ergebnisse) */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-2.5 flex items-center overflow-hidden">
-        <div className="flex items-center gap-2 px-3 text-sm sm:text-base font-bold text-sky-400 whitespace-nowrap border-r border-slate-700">
-          <Activity className="w-4 h-4" />
-          <span>LETZTE ERGEBNISSE:</span>
+      <div className="bg-surface border border-line rounded-xl py-2.5 flex items-center overflow-hidden">
+        <div className="relative z-10 self-stretch flex items-center bg-surface px-4 text-sm sm:text-base font-semibold text-ink whitespace-nowrap border-r border-line">
+          Letzte Ergebnisse
         </div>
 
-        <div className="flex items-center gap-6 px-4 overflow-x-auto text-sm sm:text-lg whitespace-nowrap text-slate-300 scrollbar-none animate-marquee">
+        <div className="flex items-center gap-6 px-4 overflow-x-auto text-sm sm:text-lg whitespace-nowrap text-muted [scrollbar-width:none] animate-marquee">
           {data.ticker?.length > 0 ? (
             data.ticker.map((item, idx) => (
               <div key={idx} className="flex items-center gap-2">
-                <span className="text-slate-400 font-medium">R{item.round_number}:</span>
-                <span className="font-semibold text-white">{item.team_a}</span>
-                <span className="font-mono font-bold text-emerald-400 px-1">{item.score}</span>
-                <span className="font-semibold text-white">{item.team_b}</span>
-                <span className="text-slate-700 mx-2">•</span>
+                <span className="text-faint tabular-nums">R{item.round_number}:</span>
+                <span className="font-medium text-ink">{item.team_a}</span>
+                <span className="score text-xl sm:text-2xl text-ink px-1">{item.score}</span>
+                <span className="font-medium text-ink">{item.team_b}</span>
+                <span className="text-faint mx-2" aria-hidden="true">·</span>
               </div>
             ))
           ) : (
-            <span className="text-slate-500 italic">Noch keine Spiele abgeschlossen.</span>
+            <span className="text-muted">Noch keine Spiele abgeschlossen.</span>
           )}
         </div>
       </div>

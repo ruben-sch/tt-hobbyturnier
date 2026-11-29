@@ -30,43 +30,35 @@ export default function AdminPinPrompt({
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8">
-      <div className="text-center mb-8">
-        <h2 className="text-2xl sm:text-3xl font-bold text-white mb-2">
+    <div className="page max-w-md">
+      <div className="card p-6 sm:p-8">
+        <Lock className="w-6 h-6 text-muted" aria-hidden="true" />
+        <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-ink">
           {title}
         </h2>
-        <p className="text-slate-400">
+        <p className="mt-1 text-base text-muted">
           {description}
         </p>
-      </div>
 
-      <div className="bg-slate-800/80 border border-slate-700 rounded-2xl p-6 max-w-md mx-auto shadow-xl">
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <label htmlFor="admin-pin" className="block text-sm font-medium text-slate-300">
+        <form onSubmit={handleSubmit} className="mt-6 space-y-2">
+          <label htmlFor="admin-pin" className="label block">
             Admin-PIN eingeben
           </label>
           <div className="flex gap-2">
-            <div className="relative flex-1">
-              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-              <input
-                id="admin-pin"
-                type="password"
-                autoComplete="current-password"
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-11 pr-4 py-3 text-white placeholder-slate-500 font-mono tracking-wider focus:outline-none focus:ring-2 focus:ring-sky-500"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={checking}
-              className="bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white font-semibold px-6 py-3 rounded-xl transition shadow-lg shadow-sky-500/20"
-            >
+            <input
+              id="admin-pin"
+              type="password"
+              autoComplete="current-password"
+              value={pinInput}
+              onChange={(e) => setPinInput(e.target.value)}
+              className="field flex-1 min-w-0 tracking-widest"
+            />
+            <button type="submit" disabled={checking} className="btn btn-primary">
               Entsperren
             </button>
           </div>
           {pinError && (
-            <p className="text-rose-400 text-sm">{pinError}</p>
+            <p role="alert" className="text-danger text-sm">{pinError}</p>
           )}
         </form>
       </div>

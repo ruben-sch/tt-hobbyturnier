@@ -73,12 +73,12 @@ describe('RoundHistory', () => {
     await user.click(screen.getByRole('tab', { name: 'Runde 1' }));
     const card = screen.getByTestId('history-match');
     expect(within(card).getByText('Spiel 1')).toBeInTheDocument();
-    expect(within(card).getByText('Asse')).toHaveClass('text-emerald-400');
+    expect(within(card).getByText('Asse')).toHaveClass('text-win');
     expect(within(card).getByText('Beendet')).toBeInTheDocument();
     const games = within(card).getAllByTestId('history-game');
     expect(games[0]).toHaveTextContent('E1Asse13:0Blocker1');
     expect(games[1]).toHaveTextContent('E2Asse21:3Blocker2');
-    expect(within(games[1]).getByText('Blocker2')).toHaveClass('text-emerald-300');
+    expect(within(games[1]).getByText('Blocker2')).toHaveClass('text-win');
   });
 
   it('labels matches by their number and shows open games and doubles', async () => {

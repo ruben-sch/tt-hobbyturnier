@@ -57,7 +57,7 @@ describe('HallenMonitor', () => {
   it('shows a loading state until data arrives', () => {
     api.fetchMonitorDashboard.mockReturnValue(new Promise(() => {}));
     render(<HallenMonitor tournaments={tournaments} />);
-    expect(screen.getByText('Lade Hallen-Monitor Daten...')).toBeInTheDocument();
+    expect(screen.getByText('Lade Hallen-Monitor …')).toBeInTheDocument();
   });
 
   it('shows live tables, standings and ticker in split mode', async () => {
@@ -89,7 +89,7 @@ describe('HallenMonitor', () => {
       expect(running).toHaveTextContent('Einzel 2: Anna vs Ben');
       expect(running).not.toHaveTextContent('Fertig');
       expect(finished).toHaveAttribute('data-completed', 'true');
-      expect(finished).toHaveClass('opacity-60', 'border-emerald-500/70');
+      expect(finished).toHaveClass('opacity-60', 'border-win/40');
       expect(finished).toHaveTextContent('Chopper');
       expect(finished).toHaveTextContent('Fertig');
       expect(finished).toHaveTextContent('2:2');
@@ -126,7 +126,7 @@ describe('HallenMonitor', () => {
     expect(card).not.toHaveTextContent('Einzel 2: Anna vs Ben');
     const [done, running, open] = within(card).getAllByTestId('monitor-game');
     expect(done).toHaveTextContent('E1Anna3:1Dora');
-    expect(within(done).getByText('Anna')).toHaveClass('text-emerald-300');
+    expect(within(done).getByText('Anna')).toHaveClass('text-win');
     expect(running).toHaveAttribute('data-running', 'true');
     expect(running).toHaveTextContent('läuft');
     expect(open).toHaveTextContent('E3Anna–Carl');
@@ -262,7 +262,7 @@ describe('HallenMonitor', () => {
 
     expect(await screen.findByText('KO-Runde: Halbfinale')).toBeInTheDocument();
     expect(screen.getByText('KO-Turnierbaum')).toBeInTheDocument();
-    expect(screen.getByText('Topspin')).toHaveClass('text-slate-300');
+    expect(screen.getByText('Topspin')).toHaveClass('text-muted');
     expect(screen.getByText('3 : 1')).toBeInTheDocument();
   });
 

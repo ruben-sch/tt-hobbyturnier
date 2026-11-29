@@ -131,7 +131,7 @@ export class TournamentDriver {
     await this.goto('Turnierleitung');
     await this.page.locator('#admin-pin').fill(ADMIN_PIN);
     await this.page.getByRole('button', { name: 'Entsperren' }).click();
-    await expect(this.page.getByText('Turnierleitung / Administration')).toBeVisible();
+    await expect(this.page.getByRole('heading', { name: 'Turnierleitung', exact: true })).toBeVisible();
   }
 
   async addTeams(teams) {
@@ -185,7 +185,7 @@ export class TournamentDriver {
       await expect(openTiles).toHaveCount(remaining);
       await openTiles.first().click();
       played.push(await this.playMatch(ko));
-      await page.getByRole('button', { name: '← Begegnungsauswahl' }).click();
+      await page.getByRole('button', { name: 'Begegnungsauswahl' }).click();
     }
     await expect(openTiles).toHaveCount(0);
     this.expectNoProblems();

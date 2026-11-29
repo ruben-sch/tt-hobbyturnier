@@ -21,7 +21,7 @@ test('Einzelturnier: anlegen, Spieler, Runde, Tabelle, KO', async ({ page, reque
     await page.getByLabel('Spielform').selectOption('singles');
     await page.getByLabel('Gewinnsätze').selectOption('3');
     await page.getByRole('button', { name: /Anlegen/ }).click();
-    await expect(page.getByText('Turnierleitung / Administration')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Turnierleitung', exact: true })).toBeVisible();
     await expect(page.getByText(/Einzel · 2 Gewinnsätze/).first()).toBeVisible();
   });
 
@@ -50,7 +50,7 @@ test('Einzelturnier: anlegen, Spieler, Runde, Tabelle, KO', async ({ page, reque
       await page.getByRole('button', { name: '2:1', exact: true }).click();
       await expect(page.getByText('Beendet', { exact: true })).toBeVisible();
       await expect(page.getByText('2 : 1', { exact: true }).first()).toBeVisible();
-      await page.getByRole('button', { name: '← Begegnungsauswahl' }).click();
+      await page.getByRole('button', { name: 'Begegnungsauswahl' }).click();
     }
     await driver.completeRound(1);
     await driver.screenshot('einzel-runde-1');
