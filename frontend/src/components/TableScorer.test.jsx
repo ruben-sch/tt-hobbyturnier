@@ -152,6 +152,29 @@ describe('TableScorer', () => {
     expect(screen.getByText('2 offen')).toBeInTheDocument();
   });
 
+  it('keeps the newest list when an older load answers late', async () => {
+    const events = createLiveEvents();
+    let answerOld;
+    api.fetchLiveMatches
+      .mockResolvedValueOnce([liveMatch])
+      .mockImplementationOnce(() => new Promise((resolve) => { answerOld = resolve; }))
+      .mockResolvedValueOnce([liveMatch]);
+    render(
+      <LiveEventsContext.Provider value={events}>
+        <TableScorer tournaments={tournaments} />
+      </LiveEventsContext.Provider>
+    );
+    expect(await screen.findByRole('button', { name: /Team Alpha/ })).toBeInTheDocument();
+
+    // Two updates in a row: the first load answers last, with what was true before
+    await act(async () => {
+      events.emit({ type: 'SCORE_UPDATE', match_id: 7 });
+      events.emit({ type: 'SCORE_UPDATE', match_id: 8 });
+    });
+    await act(async () => answerOld([]));
+    expect(screen.getByRole('button', { name: /Team Alpha/ })).toBeInTheDocument();
+  });
+
   it('says when no round is running', async () => {
     api.fetchLiveMatches.mockResolvedValue([]);
     render(<TableScorer tournaments={[]} />);
