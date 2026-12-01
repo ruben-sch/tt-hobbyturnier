@@ -25,3 +25,8 @@ data/
 
 # Playwright e2e
 frontend/e2e-results/
+
+# Mutation testing (mutmut, Stryker)
+frontend/reports/
+mutants/
+frontend/.stryker-tmp/

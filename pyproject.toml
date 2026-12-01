@@ -1,0 +1,10 @@
+# Only tool config lives here: dependencies are in backend/requirements.txt, ruff in ruff.toml.
+
+[tool.mutmut]
+# Mutation testing for the backend, see docs/mutation-testing.md
+source_paths = ["backend/app/"]
+also_copy = ["backend/tests/"]
+pytest_add_cli_args_test_selection = ["backend/tests/"]
+# One fresh process per mutant: conftest.py then gives each worker its own SQLite file,
+# so parallel mutants don't share (and drop) the same database.
+process_isolation = "spawn"
