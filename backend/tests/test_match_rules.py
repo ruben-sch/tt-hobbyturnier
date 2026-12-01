@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import pytest
 
 from backend.app import match_rules
+from backend.app.match_format import TeamFormat
 from backend.app.match_rules import MatchResult
 
 
@@ -47,7 +48,7 @@ def test_invalid_game_results(a, b, best_of):
     ("AAA.", MatchResult(3, 0, False, None, False, False)),
 ])
 def test_swiss_match_needs_all_four_singles_and_may_draw(winners, expected):
-    assert match_rules.match_result("swiss", games(winners)) == expected
+    assert match_rules.team_match_result("swiss", games(winners)) == expected
 
 
 @pytest.mark.parametrize("winners,doubles,expected", [
@@ -60,10 +61,11 @@ def test_swiss_match_needs_all_four_singles_and_may_draw(winners, expected):
     ("AAAB", "B", MatchResult(3, 1, True, "A", False, True)),
 ])
 def test_ko_match_ends_at_three_wins_with_deciding_doubles(winners, doubles, expected):
-    assert match_rules.match_result("ko", games(winners, doubles)) == expected
+    assert match_rules.team_match_result("ko", games(winners, doubles)) == expected
 
 
 @pytest.mark.parametrize("best_of,sets", [(3, 8), (5, 12)])
 def test_bye(best_of, sets):
-    assert match_rules.bye_result() == MatchResult(4, 0, True, "A", False, False)
-    assert match_rules.bye_sets(best_of) == sets
+    fmt = TeamFormat(best_of)
+    assert fmt.bye_result() == MatchResult(4, 0, True, "A", False, False)
+    assert fmt.bye_sets() == sets

@@ -8,14 +8,14 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 
 from backend.app.auth import running_tournaments
+from backend.app.match_format import format_of
 from backend.app.models import IndividualGame, Round, TeamMatch
 
 
 def _game_desc(game: Optional[IndividualGame]) -> str:
     if game is None:
         return ""
-    singles = game.team_match.round.tournament.is_singles  # the match is this one game
-    label = "Doppel" if game.is_doubles else "Spiel" if singles else f"Einzel {game.game_order}"
+    label = format_of(game.team_match.round.tournament).game_label(game)
     return f"{label}: {game.player_a_name or 'A'} vs {game.player_b_name or 'B'}"
 
 
@@ -79,6 +79,7 @@ def live_matches(db: Session) -> List[Dict[str, Any]]:
             "tournament_id": t.id,
             "tournament_name": t.name,
             "best_of_sets": t.best_of_sets,
+            "sets_to_win": format_of(t).sets_to_win,
             "is_singles": bool(t.is_singles),
             "round_number": m.round.round_number,
             "ko_stage": m.round.ko_stage,

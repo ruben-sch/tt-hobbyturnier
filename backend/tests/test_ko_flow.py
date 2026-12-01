@@ -154,3 +154,43 @@ def test_nothing_follows_the_final(client, t_id, add_teams, play):
     res = client.post(f"/api/tournaments/{t_id}/rounds/advance-ko")
     assert res.status_code == 400
     assert "Ungültige Anzahl an Siegern" in res.json()["detail"]
+
+
+def finish_ko(client, t_id, play):
+    _, semis = start_ko(client, t_id, 4)
+    for m in by_slot(semis):
+        play(m["id"], "AAA")
+    final = client.post(f"/api/tournaments/{t_id}/rounds/advance-ko").json()
+    play(final["team_matches"][0]["id"], "AAA")
+    return semis
+
+
+def test_no_swiss_round_once_the_ko_phase_started(client, t_id, add_teams, play):
+    add_teams(t_id, 4)
+    _, semis = start_ko(client, t_id, 4)
+    for m in by_slot(semis):
+        play(m["id"], "AAA")
+    client.post(f"/api/rounds/{semis['id']}/complete")
+
+    res = client.post(f"/api/tournaments/{t_id}/rounds/next-swiss")
+    assert res.status_code == 400
+    assert "KO-Phase" in res.json()["detail"]
+
+
+def test_ko_starts_only_once(client, t_id, add_teams, play):
+    add_teams(t_id, 4)
+    finish_ko(client, t_id, play)
+    final = client.get(f"/api/tournaments/{t_id}/rounds").json()[-1]
+    client.post(f"/api/rounds/{final['id']}/complete")
+
+    res = client.post(f"/api/tournaments/{t_id}/rounds/start-ko", params={"team_count": 4})
+    assert res.status_code == 400
+    assert "bereits gestartet" in res.json()["detail"]
+
+
+def test_deleting_the_ko_rounds_allows_swiss_and_ko_again(client, t_id, add_teams, play):
+    add_teams(t_id, 4)
+    _, semis = start_ko(client, t_id, 4)
+    assert client.delete(f"/api/rounds/{semis['id']}").status_code == 200
+
+    assert client.post(f"/api/tournaments/{t_id}/rounds/next-swiss").status_code == 200

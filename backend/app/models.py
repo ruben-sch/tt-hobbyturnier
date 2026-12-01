@@ -1,5 +1,6 @@
 import os
 from datetime import UTC, datetime
+from typing import Optional
 
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, false
 from sqlalchemy.orm import Query, Session, relationship
@@ -22,16 +23,32 @@ class Tournament(Base):
 
     # Tournament configuration
     swiss_rounds_count = Column(Integer, default=5)
-    current_round_number = Column(Integer, default=0)
-    ko_enabled = Column(Boolean, default=False)
     ko_teams_count = Column(Integer, default=4)  # 4 or 8
     best_of_sets = Column(Integer, default=5)     # 3 or 5
     # Einzelturnier: a "team" is one player and a match is a single game. Chosen at creation, not changed later.
     is_singles = Column(Boolean, nullable=False, default=False, server_default=false())
-    # Older databases still hold table_count, tables_per_match and admin_pin columns; they are unused.
+    # Older databases still hold table_count, tables_per_match, admin_pin, current_round_number and
+    # ko_enabled columns; they are unused (the last two are derived from the rounds below).
 
     teams = relationship("Team", back_populates="tournament", cascade="all, delete-orphan")
-    rounds = relationship("Round", back_populates="tournament", cascade="all, delete-orphan")
+    rounds = relationship(
+        "Round", back_populates="tournament", cascade="all, delete-orphan", order_by="Round.round_number"
+    )
+
+    @property
+    def current_round_number(self) -> int:
+        """Number of the latest round, 0 before the first one."""
+        return self.rounds[-1].round_number if self.rounds else 0
+
+    @property
+    def ko_enabled(self) -> bool:
+        """The KO phase has started: from now on only KO rounds follow."""
+        return any(r.round_type == "ko" for r in self.rounds)
+
+    @property
+    def open_round(self) -> Optional["Round"]:
+        """The one round being played (see progression), None between rounds."""
+        return next((r for r in self.rounds if r.is_active), None)
 
 
 class Team(Base):
@@ -62,11 +79,20 @@ class Round(Base):
     round_number = Column(Integer, nullable=False)
     round_type = Column(String(20), default="swiss")  # "swiss" or "ko"
     ko_stage = Column(String(50), nullable=True)       # e.g. "Viertelfinale", "Halbfinale", "Finale"
-    is_completed = Column(Boolean, default=False)
+    # The round is open (being played) while is_active; closed rounds are completed. Older databases
+    # still hold an is_completed column, which is unused.
     is_active = Column(Boolean, default=False)
 
     tournament = relationship("Tournament", back_populates="rounds")
     team_matches = relationship("TeamMatch", back_populates="round", cascade="all, delete-orphan")
+
+    @property
+    def is_completed(self) -> bool:
+        return not self.is_active
+
+    @is_completed.setter
+    def is_completed(self, value: bool) -> None:
+        self.is_active = not value
 
 
 class TeamMatch(Base):
@@ -90,9 +116,9 @@ class TeamMatch(Base):
     is_completed = Column(Boolean, default=False)
     winner_team_id = Column(Integer, ForeignKey("teams.id"), nullable=True)
 
-    # KO progression
+    # KO progression: winners of slots 1+2, 3+4 … meet in the next KO round (progression.advance_ko)
     ko_slot = Column(Integer, nullable=True)
-    next_match_id = Column(Integer, ForeignKey("team_matches.id"), nullable=True)
+    next_match_id = Column(Integer, ForeignKey("team_matches.id"), nullable=True)  # unused, kept for older databases
 
     round = relationship("Round", back_populates="team_matches")
     team_a = relationship("Team", foreign_keys=[team_a_id], back_populates="matches_as_a")
@@ -114,7 +140,7 @@ class IndividualGame(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     team_match_id = Column(Integer, ForeignKey("team_matches.id"), nullable=False)
-    game_order = Column(Integer, nullable=False)  # see match_sheet.SINGLES; 5: deciding doubles (KO)
+    game_order = Column(Integer, nullable=False)  # see match_format layouts; 5: deciding doubles (KO)
     is_doubles = Column(Boolean, default=False)
 
     player_a_name = Column(String(100), nullable=True)

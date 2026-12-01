@@ -1,113 +1,107 @@
 import random
-from typing import Dict, FrozenSet, Iterator, List, Optional, Set, Tuple
+from typing import Dict, FrozenSet, Iterator, List, Optional, Sequence, Set, Tuple
 
 from sqlalchemy.orm import Session
 
-from backend.app import match_rules
+from backend.app.match_format import MatchFormat, format_of
 from backend.app.models import Round, Team, TeamMatch, Tournament
 
 
 def calculate_standings(tournament_id: int, db: Session) -> List[Dict]:
-    teams = Team.active(db, tournament_id).all()
+    """The standings (Tabelle) of a tournament from its completed Swiss matches, best team first."""
     tournament = db.get(Tournament, tournament_id)
-    singles_count = match_rules.singles_per_match(tournament.is_singles)
-    bye_sets = match_rules.bye_sets(tournament.best_of_sets, singles_count)
-
-    # Initialize statistics for each team
-    stats = {}
-    opponents_map: Dict[int, List[int]] = {}
-
-    for t in teams:
-        stats[t.id] = {
-            "rank": 0,
-            "team_id": t.id,
-            "team_name": t.name,
-            "player1": t.player1_name,
-            "player2": t.player2_name,
-            "matches_played": 0,
-            "won_matches": 0,
-            "drawn_matches": 0,
-            "lost_matches": 0,
-            "game_points": 0,       # Individual matches won (e.g. 4, 3, 2)
-            "game_points_lost": 0,  # Individual matches lost
-            "buchholz": 0.0,
-            "sets_won": 0,
-            "sets_lost": 0,
-            "set_diff": 0,
-        }
-        opponents_map[t.id] = []
-
-    # Get all completed team matches in swiss rounds
     matches = db.query(TeamMatch).join(Round).filter(
         Round.tournament_id == tournament_id,
         Round.round_type == "swiss",
         TeamMatch.is_completed == True
     ).all()
+    return compute_standings(Team.active(db, tournament_id).all(), matches, format_of(tournament))
+
+
+def _row(team) -> Dict:
+    return {
+        "rank": 0,
+        "team_id": team.id,
+        "team_name": team.name,
+        "player1": team.player1_name,
+        "player2": team.player2_name,
+        "matches_played": 0,
+        "won_matches": 0,
+        "drawn_matches": 0,
+        "lost_matches": 0,
+        "game_points": 0,       # games won (e.g. 4, 3, 2), in an Einzelturnier matches won
+        "game_points_lost": 0,
+        "buchholz": 0.0,
+        "sets_won": 0,
+        "sets_lost": 0,
+        "set_diff": 0,
+    }
+
+
+def compute_standings(teams: Sequence, matches: Sequence, fmt: MatchFormat) -> List[Dict]:
+    """
+    Ranks teams by game points, then Buchholz (the opponents' game points), then set difference.
+
+    teams are the active teams, matches the completed Swiss matches (objects with team_a_id,
+    team_b_id, winner_team_id, score_a, score_b and individual_games). A match only counts
+    while both teams are active: when a team withdraws (is deleted), its results are struck
+    for its opponents too. Ruben decided this on 2026-11-29.
+    """
+    stats = {t.id: _row(t) for t in teams}
+    opponents: Dict[int, List[int]] = {t.id: [] for t in teams}
 
     for m in matches:
-        a_id = m.team_a_id
-        b_id = m.team_b_id
+        a_id, b_id = m.team_a_id, m.team_b_id
         winner = "A" if m.winner_team_id == a_id else "B" if b_id and m.winner_team_id == b_id else None
-        points_a, points_b = match_rules.match_points(m.score_a, m.score_b, winner, singles_count)
+        points_a, points_b = fmt.match_points(m.score_a, m.score_b, winner)
 
-        # BYE match handling (team_b_id is None)
-        if b_id is None:
+        if b_id is None:  # bye
             if a_id in stats:
-                stats[a_id]["matches_played"] += 1
-                stats[a_id]["won_matches"] += 1
-                stats[a_id]["game_points"] += points_a
-                stats[a_id]["game_points_lost"] += points_b
-                stats[a_id]["sets_won"] += bye_sets
+                row = stats[a_id]
+                row["matches_played"] += 1
+                row["won_matches"] += 1
+                row["game_points"] += points_a
+                row["game_points_lost"] += points_b
+                row["sets_won"] += fmt.bye_sets()
             continue
 
-        if a_id in stats and b_id in stats:
-            stats[a_id]["matches_played"] += 1
-            stats[b_id]["matches_played"] += 1
-            opponents_map[a_id].append(b_id)
-            opponents_map[b_id].append(a_id)
+        if a_id not in stats or b_id not in stats:
+            continue
+        a, b = stats[a_id], stats[b_id]
+        a["matches_played"] += 1
+        b["matches_played"] += 1
+        opponents[a_id].append(b_id)
+        opponents[b_id].append(a_id)
 
-            stats[a_id]["game_points"] += points_a
-            stats[a_id]["game_points_lost"] += points_b
-            stats[b_id]["game_points"] += points_b
-            stats[b_id]["game_points_lost"] += points_a
+        a["game_points"] += points_a
+        a["game_points_lost"] += points_b
+        b["game_points"] += points_b
+        b["game_points_lost"] += points_a
 
-            if points_a > points_b:
-                stats[a_id]["won_matches"] += 1
-                stats[b_id]["lost_matches"] += 1
-            elif points_b > points_a:
-                stats[b_id]["won_matches"] += 1
-                stats[a_id]["lost_matches"] += 1
-            else:
-                stats[a_id]["drawn_matches"] += 1
-                stats[b_id]["drawn_matches"] += 1
+        if points_a > points_b:
+            a["won_matches"] += 1
+            b["lost_matches"] += 1
+        elif points_b > points_a:
+            b["won_matches"] += 1
+            a["lost_matches"] += 1
+        else:
+            a["drawn_matches"] += 1
+            b["drawn_matches"] += 1
 
-            # Accumulate sets from individual games
-            for g in m.individual_games:
-                stats[a_id]["sets_won"] += g.sets_won_a
-                stats[a_id]["sets_lost"] += g.sets_won_b
-                stats[b_id]["sets_won"] += g.sets_won_b
-                stats[b_id]["sets_lost"] += g.sets_won_a
+        for g in m.individual_games:
+            a["sets_won"] += g.sets_won_a
+            a["sets_lost"] += g.sets_won_b
+            b["sets_won"] += g.sets_won_b
+            b["sets_lost"] += g.sets_won_a
 
-    # Calculate Buchholz score (sum of game_points of all opponents played)
-    for team_id, opp_list in opponents_map.items():
-        buchholz_sum = sum(stats[opp_id]["game_points"] for opp_id in opp_list if opp_id in stats)
-        stats[team_id]["buchholz"] = float(buchholz_sum)
+    for team_id, opp_list in opponents.items():
+        stats[team_id]["buchholz"] = float(sum(stats[o]["game_points"] for o in opp_list))
         stats[team_id]["set_diff"] = stats[team_id]["sets_won"] - stats[team_id]["sets_lost"]
 
-    # Sort standings:
-    # 1. game_points (descending)
-    # 2. buchholz (descending)
-    # 3. set_diff (descending)
-    sorted_teams = sorted(
-        stats.values(),
-        key=lambda x: (x["game_points"], x["buchholz"], x["set_diff"]),
-        reverse=True
-    )
-
-    for idx, row in enumerate(sorted_teams):
+    ranked = sorted(stats.values(), key=lambda x: (x["game_points"], x["buchholz"], x["set_diff"]), reverse=True)
+    for idx, row in enumerate(ranked):
         row["rank"] = idx + 1
-
-    return sorted_teams
+    return ranked
 
 
 def get_played_pairings(tournament_id: int, db: Session) -> Set[Tuple[int, int]]:

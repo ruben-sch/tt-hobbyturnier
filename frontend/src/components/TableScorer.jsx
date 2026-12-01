@@ -95,8 +95,8 @@ export default function TableScorer({ tournaments }) {
 
   const activeGame = matchData?.individual_games?.find(g => g.id === activeGameId);
 
-  // Valid final set counts, e.g. best of 5: A wins 3:0 3:1 3:2, B wins 0:3 1:3 2:3
-  const setsToWin = selected?.best_of_sets === 3 ? 2 : 3;
+  // Valid final set counts, e.g. best of 5: A wins 3:0 3:1 3:2, B wins 0:3 1:3 2:3 (the backend's rule)
+  const setsToWin = selected?.sets_to_win ?? 3;
   const resultOptions = (side) => Array.from({ length: setsToWin }, (_, loserSets) => (
     side === 'A' ? [setsToWin, loserSets] : [loserSets, setsToWin]
   ));

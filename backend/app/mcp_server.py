@@ -6,18 +6,17 @@ Every request needs the Turnierleitung's authorization (see mcp_auth): an OAuth 
 
 from typing import Any, Dict, List, Optional
 
-from fastapi import HTTPException
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from sqlalchemy.orm import Session
 
+from backend.app import match_flow
 from backend.app.auth import running_tournaments
 from backend.app.database import SessionLocal
 from backend.app.live_status import round_matches
+from backend.app.match_format import format_of
 from backend.app.mcp_auth import auth_settings, provider
 from backend.app.models import Round, TeamMatch, Tournament
-from backend.app.routers import matches
-from backend.app.schemas import GameResultUpdate
 from backend.app.swiss_system import calculate_standings
 
 mcp = MCPServer(
@@ -53,8 +52,7 @@ def _label(t: Tournament) -> Dict[str, Any]:
 def _game(g) -> Dict[str, Any]:
     return {
         "game_id": g.id,
-        "game": "Doppel" if g.is_doubles else "Spiel" if g.team_match.round.tournament.is_singles
-        else f"Einzel {g.game_order}",
+        "game": format_of(g.team_match.round.tournament).game_label(g),
         "player_a": g.player_a_name,
         "player_b": g.player_b_name,
         "sets": f"{g.sets_won_a}:{g.sets_won_b}" if g.is_completed else None,
@@ -100,7 +98,6 @@ def get_tournament(tournament_id: Optional[int] = None) -> List[Dict[str, Any]]:
     with SessionLocal() as db:
         result = []
         for t in _tournaments(db, tournament_id):
-            rounds = db.query(Round).filter(Round.tournament_id == t.id).order_by(Round.round_number).all()
             result.append({
                 **_label(t),
                 "is_running": bool(t.is_active),
@@ -109,7 +106,7 @@ def get_tournament(tournament_id: Optional[int] = None) -> List[Dict[str, Any]]:
                 "ko_enabled": t.ko_enabled,
                 "best_of_sets": t.best_of_sets,
                 "current_round_number": t.current_round_number,
-                "rounds": [{k: v for k, v in _round(r).items() if k != "matches"} for r in rounds],
+                "rounds": [{k: v for k, v in _round(r).items() if k != "matches"} for r in t.rounds],
             })
         return result
 
@@ -134,11 +131,10 @@ def get_round(round_number: Optional[int] = None, tournament_id: Optional[int] =
     with SessionLocal() as db:
         result = []
         for t in _tournaments(db, tournament_id):
-            query = db.query(Round).filter(Round.tournament_id == t.id)
             if round_number is not None:
-                r = query.filter(Round.round_number == round_number).first()
+                r = next((r for r in t.rounds if r.round_number == round_number), None)
             else:
-                r = query.order_by(Round.is_active.desc(), Round.round_number.desc()).first()
+                r = t.open_round or (t.rounds[-1] if t.rounds else None)
             if r is not None:
                 result.append({**_label(t), **_round(r)})
         if not result:
@@ -155,7 +151,7 @@ def get_live_status(tournament_id: Optional[int] = None) -> List[Dict[str, Any]]
     with SessionLocal() as db:
         result = []
         for t in _tournaments(db, tournament_id):
-            active = db.query(Round).filter(Round.tournament_id == t.id, Round.is_active == True).first()
+            active = t.open_round
             matches = round_matches(t.id, db)
             result.append({
                 **_label(t),
@@ -178,8 +174,8 @@ async def enter_game_result(match_id: int, game_id: int, sets_a: int, sets_b: in
     """
     with SessionLocal() as db:
         try:
-            # Same path as the web UI, including the WebSocket broadcast
-            await matches.set_game_result(match_id, game_id, GameResultUpdate(sets_a=sets_a, sets_b=sets_b), db)
-        except HTTPException as e:
-            raise ToolError(e.detail) from e
-        return _match(db.get(TeamMatch, match_id))
+            # Same step as the web UI, including the WebSocket broadcast
+            match, _ = await match_flow.enter_game_result(match_id, game_id, sets_a, sets_b, db)
+        except (LookupError, ValueError) as e:
+            raise ToolError(str(e)) from e
+        return _match(match)

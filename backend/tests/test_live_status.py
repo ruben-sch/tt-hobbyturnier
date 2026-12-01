@@ -37,3 +37,11 @@ def test_running_game_is_the_first_open_one(client, t_id, add_teams, play):
     games = client.get(f"/api/monitors/{t_id}/dashboard").json()["matches"][0]["games"]
     assert [g["is_running"] for g in games] == [True, False, False, False]
     assert "table_number" not in games[0]
+
+
+def test_live_matches_carry_the_sets_to_win(client, t_id, add_teams):
+    add_teams(t_id, 2)
+    client.put(f"/api/tournaments/{t_id}", json={"best_of_sets": 3})
+    client.post(f"/api/tournaments/{t_id}/rounds/next-swiss")
+    [m] = client.get("/api/matches/live").json()
+    assert (m["best_of_sets"], m["sets_to_win"]) == (3, 2)

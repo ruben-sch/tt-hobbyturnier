@@ -9,6 +9,7 @@ from fpdf import FPDF
 from fpdf.fonts import FontFace
 from sqlalchemy.orm import Session
 
+from backend.app.match_format import format_of
 from backend.app.models import Round, TeamMatch, Tournament
 from backend.app.swiss_system import calculate_standings
 
@@ -27,10 +28,6 @@ def _team_name(match: TeamMatch, side: str) -> str:
     if team is None:
         return "Freilos"
     return team.name
-
-
-def _game_label(game) -> str:
-    return "Doppel" if game.is_doubles else f"Einzel {game.game_order}"
 
 
 def _round_title(round_obj: Round) -> str:
@@ -153,7 +150,7 @@ def _match_rows(table, match: TeamMatch, number: int) -> None:
         return  # the match is its one game, the score above is its set count
     for game in match.individual_games:
         row = table.row()
-        row.cell(_text(_game_label(game)))
+        row.cell(_text(format_of(match.round.tournament).game_label(game)))
         row.cell(_text(game.player_a_name or ""))
         row.cell(f"{game.sets_won_a}:{game.sets_won_b}" if game.is_completed else "-")
         row.cell(_text(game.player_b_name or ""))
@@ -189,7 +186,7 @@ def _rounds_section(pdf: _ArchivePdf, rounds: List[Round]) -> None:
 def build_archive_pdf(tournament: Tournament, db: Session, now: Optional[datetime] = None) -> bytes:
     """Renders the whole tournament as an A4 PDF for archiving."""
     now = now or datetime.now()
-    rounds = db.query(Round).filter(Round.tournament_id == tournament.id).order_by(Round.round_number).all()
+    rounds = tournament.rounds
 
     pdf = _ArchivePdf(tournament.name)
     pdf.set_title(_text(f"{tournament.name} - Ergebnisarchiv"))
