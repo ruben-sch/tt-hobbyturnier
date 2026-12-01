@@ -19,9 +19,14 @@ export default function TableScorer({ tournaments }) {
   const showTournament = new Set(matches.map((m) => m.tournament_id)).size > 1 || (tournaments?.length ?? 0) > 1;
 
   // Depends on `tournaments` so it refetches whenever App reloads them (new round, reconnect).
+  // Live events can start several loads at once; only the latest one may set the list, or a
+  // slow answer from before a new round would empty it again.
+  const loadSeq = useRef(0);
   const loadMatches = useCallback(async () => {
+    const seq = ++loadSeq.current;
     try {
-      setMatches(await fetchLiveMatches());
+      const data = await fetchLiveMatches();
+      if (seq === loadSeq.current) setMatches(data);
     } catch (e) {
       console.error(e);
     }
