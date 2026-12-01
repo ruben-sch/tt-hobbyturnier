@@ -19,6 +19,7 @@ import {
 import { useLiveEvent, MATCH_EVENTS, TEAM_EVENTS } from '../hooks/useLiveEvents';
 import { isSingles, participants, pairNames, formatLabel } from '../lib/tournamentFormat';
 import { Trash2, Upload, Lock, ArrowLeftRight, Check } from 'lucide-react';
+import { useLatestLoad } from '../hooks/useLatestLoad';
 
 export default function AdminDashboard({ tournament, onTournamentChange }) {
   const [activeTab, setActiveTab] = useState('rounds'); // 'rounds', 'teams', 'settings'
@@ -43,18 +44,21 @@ export default function AdminDashboard({ tournament, onTournamentChange }) {
   const [swapMatch1, setSwapMatch1] = useState('');
   const [swapMatch2, setSwapMatch2] = useState('');
 
+  const beginLoad = useLatestLoad();
   const loadAll = useCallback(async () => {
+    const isLatest = beginLoad();
     try {
       const [tList, rList] = await Promise.all([
         fetchTeams(tournament.id),
         fetchRounds(tournament.id),
       ]);
+      if (!isLatest()) return;
       setTeams(tList);
       setRounds(rList);
     } catch (e) {
       console.error(e);
     }
-  }, [tournament]);
+  }, [tournament, beginLoad]);
 
   useEffect(() => {
     if (tournament?.id) {
