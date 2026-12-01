@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.7.0](https://github.com/ruben-sch/tt-hobbyturnier/compare/tt-hobbyturnier-v1.6.0...tt-hobbyturnier-v1.7.0) (2026-12-01)
+
+
+### Features
+
+* Einzelturniere ohne 2er-Teams ([#42](https://github.com/ruben-sch/tt-hobbyturnier/issues/42)) ([67fe7ed](https://github.com/ruben-sch/tt-hobbyturnier/commit/67fe7ed0234eef5f7e25309ecd29ec9adc6b0692))
+* mehrere Turniere parallel verwalten ([#40](https://github.com/ruben-sch/tt-hobbyturnier/issues/40)) ([6747191](https://github.com/ruben-sch/tt-hobbyturnier/commit/6747191dbbf13d06277fcc61b29d5e6405ab4cfe))
+* UI im SFG-Stil nach Taste-Skill-Regeln ([#43](https://github.com/ruben-sch/tt-hobbyturnier/issues/43)) ([2b7ad88](https://github.com/ruben-sch/tt-hobbyturnier/commit/2b7ad88795da049144b9547977e55d95d2b8956c))
+
+
+### Bug Fixes
+
+* **ergebniseingabe:** veraltete Antwort leert die Begegnungsliste nicht mehr ([#45](https://github.com/ruben-sch/tt-hobbyturnier/issues/45)) ([27d327e](https://github.com/ruben-sch/tt-hobbyturnier/commit/27d327ed76cf4fc3616825ac31f9da1955f04293))
+* späte Antworten für das vorher gewählte Turnier überschreiben die ([6a74d94](https://github.com/ruben-sch/tt-hobbyturnier/commit/6a74d94dd53f5a57c073e8c6fecd5f5fa29060ae))
+
 ## [1.6.0](https://github.com/ruben-sch/tt-hobbyturnier/compare/tt-hobbyturnier-v1.5.0...tt-hobbyturnier-v1.6.0) (2026-11-01)
 
 
