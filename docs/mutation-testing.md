@@ -49,3 +49,21 @@ survivor is a missing test: equivalent mutants (the change makes no observable
 difference, e.g. in log text, `>=` vs `>` where both bounds can't occur) can't be
 killed. Look at survivors in the domain modules first (`match_rules`, `swiss_system`,
 `progression`, `match_flow`); a survivor in UI text or CSS classes is rarely worth a test.
+
+## When to run
+
+Not in CI, so it only happens when someone runs it:
+
+- **Monthly** (there is a reminder on the 1st), and
+- **before a release** and after larger changes to the domain modules or `mcp_auth`.
+
+Run both, rerun mutmut's "suspicious" mutants on their own (`mutmut run <names>`; they
+are mostly timeouts while the machine was busy, e.g. with Stryker in parallel), then add
+a row to the history below. Backend score = killed / all mutants (`mutmut results --all true`),
+frontend = Stryker's "% Mutation score total".
+
+## Score history
+
+| Date       | Commit    | Backend (mutmut)                       | Frontend (Stryker)   | Notes |
+|------------|-----------|----------------------------------------|----------------------|-------|
+| 2026-12-01 | `01b2fe0` | 96.9 % (2721/2808, 52 survived, 14 ?) | 67.6 % (680 survived)| First run. Gaps: `mcp_auth._load` token kind, `_issue` cleanup, `add_deciding_doubles`, `StandingsTable` |
