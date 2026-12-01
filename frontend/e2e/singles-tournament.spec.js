@@ -45,7 +45,9 @@ test('Einzelturnier: anlegen, Spieler, Runde, Tabelle, KO', async ({ page, reque
     for (let remaining = 2; remaining > 0; remaining -= 1) {
       await expect(tiles).toHaveCount(remaining);
       await tiles.first().click();
-      await expect(page.getByRole('button', { name: /^Spiel/ })).toHaveCount(1);
+      // Wait for the match itself: before it loads, only the "Spielzettel" tab would match
+      await expect(page.getByText(/^Ergebnis eintragen/)).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Spiel.*vs\./ })).toHaveCount(1);
       await expect(page.getByRole('button', { name: '3:1', exact: true })).toHaveCount(0);
       await page.getByRole('button', { name: '2:1', exact: true }).click();
       await expect(page.getByText('Beendet', { exact: true })).toBeVisible();
