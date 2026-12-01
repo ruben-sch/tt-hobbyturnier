@@ -3,6 +3,7 @@ import { fetchRounds } from '../services/api';
 import { useLiveEvent, MATCH_EVENTS, TEAM_EVENTS } from '../hooks/useLiveEvents';
 import { Printer } from 'lucide-react';
 import { isSingles } from '../lib/tournamentFormat';
+import { useLatestLoad } from '../hooks/useLatestLoad';
 
 // Four sheets per A4 page (2x2). The page box is the printable area of A4
 // minus the 10mm @page margin from index.css (1mm spare in height so
@@ -133,9 +134,12 @@ export default function PrintableSheets({ tournament }) {
   const [rounds, setRounds] = useState([]);
   const [selectedRoundId, setSelectedRoundId] = useState(null);
 
+  const beginLoad = useLatestLoad();
   const loadRounds = useCallback(async (keepSelection = false) => {
+    const isLatest = beginLoad();
     try {
       const data = await fetchRounds(tournament.id);
+      if (!isLatest()) return;
       setRounds(data);
       if (data.length > 0) {
         // Default to active round, or last round. Live updates within a
@@ -147,7 +151,7 @@ export default function PrintableSheets({ tournament }) {
     } catch (e) {
       console.error(e);
     }
-  }, [tournament]);
+  }, [tournament, beginLoad]);
 
   useEffect(() => {
     if (tournament?.id) {

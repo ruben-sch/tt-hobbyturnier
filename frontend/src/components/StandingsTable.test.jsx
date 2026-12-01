@@ -32,6 +32,21 @@ describe('StandingsTable', () => {
     expect(screen.queryByText('Bälle')).not.toBeInTheDocument();
   });
 
+  it('ignores a late answer for the previously selected tournament', async () => {
+    let resolveOld;
+    api.fetchStandings
+      .mockReturnValueOnce(new Promise((resolve) => { resolveOld = resolve; }))
+      .mockResolvedValueOnce([standingsRow(1, 'Neu')]);
+    const { rerender } = render(<StandingsTable tournament={{ id: 1 }} />);
+    rerender(<StandingsTable tournament={{ id: 2 }} />);
+    expect(await screen.findByText('Neu')).toBeInTheDocument();
+
+    resolveOld([standingsRow(1, 'Alt')]);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByText('Alt')).not.toBeInTheDocument();
+    expect(screen.getByText('Neu')).toBeInTheDocument();
+  });
+
   it('filters by team and player name', async () => {
     api.fetchStandings.mockResolvedValue([standingsRow(1, 'Asse'), standingsRow(2, 'Blocker')]);
     const user = userEvent.setup();
