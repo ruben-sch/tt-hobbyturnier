@@ -3,23 +3,26 @@ import { fetchStandings } from '../services/api';
 import { useLiveEvent, MATCH_EVENTS, TEAM_EVENTS } from '../hooks/useLiveEvents';
 import { Download, FileText, Search } from 'lucide-react';
 import { isSingles, pairNames } from '../lib/tournamentFormat';
+import { useLatestLoad } from '../hooks/useLatestLoad';
 
 export default function StandingsTable({ tournament }) {
   const [standings, setStandings] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
+  const beginLoad = useLatestLoad();
   const loadStandings = useCallback(async () => {
+    const isLatest = beginLoad();
     try {
       // No loading state on refetches, so live updates don't flicker
       const data = await fetchStandings(tournament.id);
-      setStandings(data);
+      if (isLatest()) setStandings(data);
     } catch (e) {
       console.error(e);
     } finally {
       setLoading(false);
     }
-  }, [tournament]);
+  }, [tournament, beginLoad]);
 
   useEffect(() => {
     if (tournament?.id) {
