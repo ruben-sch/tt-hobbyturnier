@@ -165,25 +165,23 @@ export default function PrintableSheets({ tournament }) {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 print:p-0 print:max-w-none">
+    <div className="page max-w-5xl print:p-0 print:max-w-none">
 
       {/* Controls (Hidden during print) */}
-      <div className="print:hidden flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8 bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-xl">
+      <div className="print:hidden flex flex-col md:flex-row items-start md:items-end justify-between gap-4 mb-8">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
-            <Printer className="w-6 h-6 text-sky-400" />
-            <span>Spielberichtsbögen drucken</span>
-          </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <h2 className="page-title">Spielzettel</h2>
+          <p className="page-lead">
             Druckansicht für Spielzettel als Papier-Backup, 4 Zettel pro A4-Seite.
           </p>
         </div>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full md:w-auto">
           <select
+            aria-label="Runde wählen"
             value={selectedRoundId || ''}
             onChange={(e) => setSelectedRoundId(parseInt(e.target.value))}
-            className="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"
+            className="field sm:w-64"
           >
             {rounds.map(r => (
               <option key={r.id} value={r.id}>
@@ -192,11 +190,8 @@ export default function PrintableSheets({ tournament }) {
             ))}
           </select>
 
-          <button
-            onClick={handlePrint}
-            className="flex items-center gap-2 bg-sky-500 hover:bg-sky-400 text-white font-bold px-5 py-2 rounded-xl text-sm shadow-lg shadow-sky-500/20 transition"
-          >
-            <Printer className="w-4 h-4" />
+          <button onClick={handlePrint} className="btn btn-primary">
+            <Printer className="w-4 h-4" aria-hidden="true" />
             <span>Jetzt drucken</span>
           </button>
         </div>
@@ -208,7 +203,7 @@ export default function PrintableSheets({ tournament }) {
           {chunk(matches, SHEETS_PER_PAGE).map((pageMatches, pIdx) => (
             <div
               key={pIdx}
-              className="bg-white text-black w-[190mm] h-[276mm] grid grid-cols-2 grid-rows-2 shadow-xl print:shadow-none break-after-page last:break-after-auto"
+              className="bg-white text-black w-[190mm] h-[276mm] grid grid-cols-2 grid-rows-2 border border-line print:border-0 break-after-page last:break-after-auto"
             >
               {pageMatches.map((match, i) => (
                 <MatchSheet

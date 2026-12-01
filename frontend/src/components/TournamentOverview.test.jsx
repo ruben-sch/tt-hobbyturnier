@@ -21,7 +21,7 @@ describe('TournamentOverview', () => {
 
   it('shows a loading state', () => {
     render(<TournamentOverview tournaments={null} onOpen={() => {}} />);
-    expect(screen.getByText('Lade Turniere...')).toBeInTheDocument();
+    expect(screen.getByText('Lade Turniere …')).toBeInTheDocument();
   });
 
   it('lets players open the live scores or standings of their class', async () => {
@@ -44,7 +44,7 @@ describe('TournamentOverview', () => {
     // History, and no admin form without the PIN
     expect(screen.getByText('Abgeschlossene Turniere')).toBeInTheDocument();
     expect(screen.getByText(/1\.11\.2025/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Ansehen' }));
+    await user.click(screen.getByRole('button', { name: /Ansehen/ }));
     expect(onOpen).toHaveBeenCalledWith(1, 'standings');
     expect(screen.queryByLabelText(/Neues Turnier/)).not.toBeInTheDocument();
   });

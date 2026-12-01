@@ -56,10 +56,10 @@ describe('KOBracket', () => {
 
     expect(await screen.findByText('Halbfinale')).toBeInTheDocument();
     expect(screen.getByText('2 Begegnungen')).toBeInTheDocument();
-    expect(screen.getByText('Asse')).toHaveClass('text-emerald-400');
-    expect(screen.getByText('Konter')).toHaveClass('text-emerald-400');
-    expect(screen.getByText('Topspin')).toHaveClass('text-slate-100');
-    expect(screen.getByText('Entscheidungsdoppel!')).toBeInTheDocument();
+    expect(screen.getByText('Asse')).toHaveClass('text-win');
+    expect(screen.getByText('Konter')).toHaveClass('text-win');
+    expect(screen.getByText('Topspin')).toHaveClass('text-ink');
+    expect(screen.getByText('Entscheidungsdoppel')).toBeInTheDocument();
     expect(screen.getAllByText('Beendet')).toHaveLength(2);
     // Only admins may advance
     expect(screen.queryByRole('button', { name: /Folgerunde starten/ })).not.toBeInTheDocument();

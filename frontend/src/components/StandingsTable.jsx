@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { fetchStandings } from '../services/api';
 import { useLiveEvent, MATCH_EVENTS, TEAM_EVENTS } from '../hooks/useLiveEvents';
-import { Trophy, Download, FileText, Search, Info } from 'lucide-react';
+import { Download, FileText, Search } from 'lucide-react';
 import { isSingles, pairNames } from '../lib/tournamentFormat';
 
 export default function StandingsTable({ tournament }) {
@@ -44,116 +44,102 @@ export default function StandingsTable({ tournament }) {
     window.open(`/api/tournaments/${tournament.id}/export/pdf`, '_blank');
   };
 
+  const diff = (n) => (n > 0 ? `+${n}` : n);
+
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
-      
+    <div className="page">
+
       {/* Title & Actions */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+      <div className="flex flex-col lg:flex-row items-start lg:items-end justify-between gap-4 mb-6">
         <div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-white flex items-center gap-2">
-            <Trophy className="w-7 h-7 text-amber-400" />
-            <span>Tabelle (Schweizer System)</span>
-          </h2>
-          <p className="text-sm text-slate-400 mt-1">
-            Sortiert nach: 1. {singles ? 'Siege' : 'Spielpunkte'}, 2. Buchholz-Wertung, 3. Satzdifferenz
+          <h2 className="page-title">Tabelle</h2>
+          <p className="page-lead">
+            Schweizer System · sortiert nach {singles ? 'Siegen' : 'Spielpunkten'}, Buchholz-Wertung und Satzdifferenz
           </p>
         </div>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
           {/* Search box */}
           <div className="relative flex-1 sm:w-64">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-faint" aria-hidden="true" />
             <input
               type="text"
+              aria-label={singles ? 'Spieler suchen' : 'Team oder Spieler suchen'}
               placeholder={singles ? 'Spieler suchen...' : 'Team oder Spieler suchen...'}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+              className="field pl-9"
             />
           </div>
 
-          <button
-            onClick={handleExportCsv}
-            className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-4 py-2 rounded-xl text-sm font-semibold transition"
-          >
-            <Download className="w-4 h-4" />
-            <span>CSV Export</span>
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button onClick={handleExportCsv} className="btn btn-secondary px-4">
+              <Download className="w-4 h-4" aria-hidden="true" />
+              <span>CSV Export</span>
+            </button>
 
-          <button
-            onClick={handleExportPdf}
-            title="Tabelle, KO-Baum und alle Runden mit Einzelergebnissen zur Archivierung"
-            className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-4 py-2 rounded-xl text-sm font-semibold transition"
-          >
-            <FileText className="w-4 h-4" />
-            <span>PDF-Archiv</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Info Alert on Buchholz */}
-      <div className="bg-sky-500/10 border border-sky-500/20 rounded-xl p-3.5 mb-6 text-xs text-sky-300 flex items-start gap-2.5">
-        <Info className="w-4 h-4 flex-shrink-0 mt-0.5" />
-        <div>
-          <b>Buchholz-Zahl:</b> {singles
-            ? 'Die Summe der Siege aller bisherigen Gegner eines Spielers. Je höher die Buchholz-Zahl, desto stärkere Gegner hatte der Spieler (Feinwertung bei gleich vielen Siegen).'
-            : 'Die Summe der gewonnenen Spielpunkte aller bisherigen Gegner eines Teams. Je höher die Buchholz-Zahl, desto stärkere Gegner hatte die Mannschaft (Feinwertung bei gleicher Punktzahl).'}
+            <button
+              onClick={handleExportPdf}
+              title="Tabelle, KO-Baum und alle Runden mit Einzelergebnissen zur Archivierung"
+              className="btn btn-secondary px-4"
+            >
+              <FileText className="w-4 h-4" aria-hidden="true" />
+              <span>PDF-Archiv</span>
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Standings Table */}
-      <div className="bg-slate-800/80 border border-slate-700 rounded-2xl overflow-hidden shadow-2xl">
+      <div className="card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-900/90 text-slate-400 font-semibold uppercase text-xs tracking-wider border-b border-slate-700">
+          <table className="w-full text-left text-[0.9375rem]">
+            <thead className="text-label text-muted border-b border-line">
               <tr>
-                <th className="p-3.5 text-center">Platz</th>
-                <th className="p-3.5">{singles ? 'Spieler' : 'Mannschaft'}</th>
-                {!singles && <th className="p-3.5">Spieler</th>}
-                <th className="p-3.5 text-center">Spiele</th>
-                <th className="p-3.5 text-center">{singles ? 'S - N' : 'S - U - N'}</th>
-                <th className="p-3.5 text-center text-emerald-400">{singles ? 'Siege' : 'Spielpunkte'}</th>
-                <th className="p-3.5 text-center text-amber-400">Buchholz</th>
-                <th className="p-3.5 text-center">Sätze</th>
+                <th className="px-3 sm:px-4 py-3 text-center font-medium w-14">Platz</th>
+                <th className="px-3 sm:px-4 py-3 font-medium">{singles ? 'Spieler' : 'Mannschaft'}</th>
+                {!singles && <th className="hidden md:table-cell px-4 py-3 font-medium">Spieler</th>}
+                <th className="hidden sm:table-cell px-4 py-3 text-center font-medium">Spiele</th>
+                <th className="hidden sm:table-cell px-4 py-3 text-center font-medium whitespace-nowrap">{singles ? 'S - N' : 'S - U - N'}</th>
+                <th className="px-3 sm:px-4 py-3 text-center font-medium text-ink">{singles ? 'Siege' : <><span className="sm:hidden">Punkte</span><span className="hidden sm:inline">Spielpunkte</span></>}</th>
+                <th className="px-3 sm:px-4 py-3 text-center font-medium"><span className="sm:hidden">BHZ</span><span className="hidden sm:inline">Buchholz</span></th>
+                <th className="px-3 sm:px-4 py-3 text-center font-medium">Sätze</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-700/60">
+            <tbody className="divide-y divide-line">
               {filtered.map((row) => (
-                <tr key={row.team_id} className="hover:bg-slate-700/30 transition">
-                  <td className="p-3.5 text-center">
-                    <span className={`inline-flex items-center justify-center w-7 h-7 rounded-full font-bold text-xs ${
-                      row.rank === 1 ? 'bg-amber-400 text-slate-950 font-black' :
-                      row.rank === 2 ? 'bg-slate-300 text-slate-950 font-black' :
-                      row.rank === 3 ? 'bg-amber-700 text-white font-black' :
-                      'text-slate-300'
+                <tr key={row.team_id} className="hover:bg-raised transition-colors">
+                  <td className="px-3 sm:px-4 py-3 text-center">
+                    <span className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-sm tabular-nums ${
+                      row.rank <= 3 ? 'bg-ink text-ground font-semibold' : 'text-muted'
                     }`}>
                       {row.rank}
                     </span>
                   </td>
-                  <td className="p-3.5 font-bold text-white text-base">
-                    {row.team_name}
+                  <td className="px-3 sm:px-4 py-3">
+                    <div className="font-semibold text-ink">{row.team_name}</div>
                   </td>
                   {!singles && (
-                    <td className="p-3.5 text-slate-400 text-xs">
+                    <td className="hidden md:table-cell px-4 py-3 text-muted">
                       {pairNames(row.player1, row.player2)}
                     </td>
                   )}
-                  <td className="p-3.5 text-center font-medium text-slate-300">
+                  <td className="hidden sm:table-cell px-4 py-3 text-center tabular-nums text-muted">
                     {row.matches_played}
                   </td>
-                  <td className="p-3.5 text-center text-slate-400 text-xs font-mono">
+                  <td className="hidden sm:table-cell px-4 py-3 text-center tabular-nums text-muted whitespace-nowrap">
                     {singles ? `${row.won_matches} - ${row.lost_matches}` : `${row.won_matches} - ${row.drawn_matches} - ${row.lost_matches}`}
                   </td>
-                  <td className="p-3.5 text-center font-mono font-bold text-emerald-400 text-base">
+                  <td className="px-3 sm:px-4 py-3 text-center score text-xl text-ink whitespace-nowrap">
                     {singles ? row.game_points : `${row.game_points} : ${row.game_points_lost}`}
                   </td>
-                  <td className="p-3.5 text-center font-mono font-bold text-amber-400">
+                  <td className="px-3 sm:px-4 py-3 text-center tabular-nums text-ink">
                     {row.buchholz}
                   </td>
-                  <td className="p-3.5 text-center font-mono text-slate-300">
+                  <td className="px-3 sm:px-4 py-3 text-center tabular-nums text-muted whitespace-nowrap">
                     {row.sets_won} : {row.sets_lost}
-                    <span className="text-xs text-slate-500 ml-1">
-                      ({row.set_diff > 0 ? `+${row.set_diff}` : row.set_diff})
+                    <span className="text-faint ml-1">
+                      ({diff(row.set_diff)})
                     </span>
                   </td>
                 </tr>
@@ -161,7 +147,7 @@ export default function StandingsTable({ tournament }) {
 
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={singles ? 7 : 8} className="p-8 text-center text-slate-500">
+                  <td colSpan={singles ? 7 : 8} className="p-8 text-center text-muted">
                     {loading ? "Lade Tabelle..." : "Keine Einträge gefunden."}
                   </td>
                 </tr>
@@ -170,6 +156,13 @@ export default function StandingsTable({ tournament }) {
           </table>
         </div>
       </div>
+
+      {/* What Buchholz means */}
+      <p className="mt-4 text-sm text-muted max-w-3xl">
+        <span className="font-semibold text-ink">Buchholz-Zahl:</span> {singles
+          ? 'Die Summe der Siege aller bisherigen Gegner eines Spielers. Je höher die Buchholz-Zahl, desto stärkere Gegner hatte der Spieler (Feinwertung bei gleich vielen Siegen).'
+          : 'Die Summe der gewonnenen Spielpunkte aller bisherigen Gegner eines Teams. Je höher die Buchholz-Zahl, desto stärkere Gegner hatte die Mannschaft (Feinwertung bei gleicher Punktzahl).'}
+      </p>
 
     </div>
   );

@@ -99,7 +99,7 @@ export default function App() {
 
   return (
     <LiveEventsContext.Provider value={liveEvents}>
-    <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-ground text-ink flex flex-col">
       <Navbar
         currentTab={currentTab}
         setCurrentTab={setCurrentTab}
