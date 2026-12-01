@@ -5,6 +5,7 @@ import { useAppBaseUrl, startPageUrl } from '../hooks/useAppBaseUrl';
 import { QRCodeSVG } from 'qrcode.react';
 import { pairNames } from '../lib/tournamentFormat';
 import { Maximize2, RefreshCw, Check } from 'lucide-react';
+import { useLatestLoad } from '../hooks/useLatestLoad';
 
 // Class on <html> while the monitor is shown. index.css scales rem with the
 // screen from lg up (where the split view kicks in): bounded by width and by
@@ -141,14 +142,17 @@ export default function HallenMonitor({ tournaments = [] }) {
   }, []);
 
   // Depends on `tournaments`, which App replaces on every reload, so the monitor refetches then too.
+  const beginLoad = useLatestLoad();
   const loadData = useCallback(async () => {
+    const isLatest = beginLoad();
     try {
       const loaded = await Promise.all(tournaments.map((t) => fetchMonitorDashboard(t.id)));
+      if (!isLatest()) return;
       setDashboards(Object.fromEntries(tournaments.map((t, i) => [t.id, loaded[i]])));
     } catch (e) {
       console.error(e);
     }
-  }, [tournaments]);
+  }, [tournaments, beginLoad]);
 
   useEffect(() => {
     if (tournaments.length) {

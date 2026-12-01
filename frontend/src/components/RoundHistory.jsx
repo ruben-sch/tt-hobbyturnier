@@ -3,6 +3,7 @@ import { fetchRounds } from '../services/api';
 import { useLiveEvent, MATCH_EVENTS } from '../hooks/useLiveEvents';
 import { Check, Coffee } from 'lucide-react';
 import { isSingles, pairNames } from '../lib/tournamentFormat';
+import { useLatestLoad } from '../hooks/useLatestLoad';
 
 const gameLabel = (g) => (g.is_doubles ? 'D' : `E${g.game_order}`);
 
@@ -101,14 +102,17 @@ export default function RoundHistory({ tournament }) {
   const [rounds, setRounds] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
 
+  const beginLoad = useLatestLoad();
   const loadRounds = useCallback(async () => {
+    const isLatest = beginLoad();
     try {
       const all = await fetchRounds(tournament.id);
+      if (!isLatest()) return;
       setRounds(all.filter((r) => r.round_type === 'swiss' && r.is_completed));
     } catch (e) {
       console.error(e);
     }
-  }, [tournament]);
+  }, [tournament, beginLoad]);
 
   useEffect(() => {
     if (tournament?.id) loadRounds();

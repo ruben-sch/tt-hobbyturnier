@@ -3,20 +3,24 @@ import { fetchRounds, advanceKoRound } from '../services/api';
 import { useLiveEvent, MATCH_EVENTS } from '../hooks/useLiveEvents';
 import { ArrowRight, Check } from 'lucide-react';
 import { TeamRow } from './RoundHistory';
+import { useLatestLoad } from '../hooks/useLatestLoad';
 
 export default function KOBracket({ tournament, isAdmin, onRoundChange }) {
   const [koRounds, setKoRounds] = useState([]);
   const [loading, setLoading] = useState(false);
 
+  const beginLoad = useLatestLoad();
   const loadKORounds = useCallback(async () => {
+    const isLatest = beginLoad();
     try {
       const allRounds = await fetchRounds(tournament.id);
+      if (!isLatest()) return;
       const kos = allRounds.filter(r => r.round_type === 'ko');
       setKoRounds(kos);
     } catch (e) {
       console.error(e);
     }
-  }, [tournament]);
+  }, [tournament, beginLoad]);
 
   useEffect(() => {
     if (tournament?.id) {
