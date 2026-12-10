@@ -95,6 +95,11 @@ class Round(Base):
         self.is_active = not value
 
 
+# The Finale round holds the final (slot 1) and the Spiel um Platz 3 of the semifinal losers (slot 2).
+FINAL_STAGE = "Finale"
+THIRD_PLACE_SLOT = 2
+
+
 class TeamMatch(Base):
     __tablename__ = "team_matches"
 
@@ -133,6 +138,18 @@ class TeamMatch(Base):
     @property
     def is_bye(self) -> bool:
         return self.team_b_id is None
+
+    @property
+    def is_third_place(self) -> bool:
+        """The Spiel um Platz 3: slot 2 of the Finale round (see progression.advance_ko)."""
+        return self.round is not None and self.round.ko_stage == FINAL_STAGE and self.ko_slot == THIRD_PLACE_SLOT
+
+    @property
+    def ko_label(self) -> Optional[str]:
+        """What a KO match is called on screens: "Finale", "Spiel um Platz 3" or None (other stages)."""
+        if self.round is None or self.round.ko_stage != FINAL_STAGE:
+            return None
+        return "Spiel um Platz 3" if self.is_third_place else "Finale"
 
 
 class IndividualGame(Base):

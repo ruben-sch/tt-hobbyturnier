@@ -122,7 +122,7 @@ def test_csv_import_and_export(client):
     assert res.json() == {"message": "2 Spieler erfolgreich importiert", "teams": ["Anna", "Bernd"]}
 
     export = client.get(f"/api/tournaments/{t_id}/export/csv").content.decode("utf-8-sig").splitlines()
-    assert export[0] == "Platz;Spieler;Spiele;S;N;Buchholz;Sätze+;Sätze-;Satz-Diff"
+    assert export[0] == "Platz;Spieler;Spiele;S;N;Buchholz;Feinwertung;Sätze+;Sätze-;Satz-Diff"
     assert export[1].split(";")[1] in {"Anna", "Bernd"}
 
 

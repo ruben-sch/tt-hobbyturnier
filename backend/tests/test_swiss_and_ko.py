@@ -154,5 +154,30 @@ def test_compute_standings_without_a_database():
     ]
     rows = compute_standings(players, matches, SinglesFormat(5))
     assert [(r["team_id"], r["game_points"], r["buchholz"], r["sets_won"]) for r in rows] == [
-        (3, 1, 0.0, 3), (1, 1, 0.0, 3), (2, 0, 1.0, 1),  # the bye drops no set: better set difference
+        # Same wins and Buchholz: P1's opponent won nothing but has Buchholz 1 (Feinwertung), the bye none
+        (1, 1, 0.0, 3), (3, 1, 0.0, 3), (2, 0, 1.0, 1),
     ]
+
+
+def test_feinwertung_breaks_a_buchholz_tie_before_the_set_difference():
+    from types import SimpleNamespace
+
+    from backend.app.match_format import SinglesFormat
+    from backend.app.swiss_system import compute_standings
+
+    players = [SimpleNamespace(id=i, name=f"P{i}", player1_name=f"P{i}", player2_name="") for i in range(1, 7)]
+
+    def won(a, b, lost_sets=0):
+        game = SimpleNamespace(sets_won_a=3, sets_won_b=lost_sets)
+        return SimpleNamespace(team_a_id=a, team_b_id=b, winner_team_id=a, score_a=3, score_b=lost_sets,
+                               individual_games=[game])
+
+    # P1 wins its matches 3:2, P6 wins 3:0: P6 has the better set difference
+    matches = [won(2, 4), won(6, 3), won(5, 1), won(2, 6), won(3, 5), won(1, 4, 2), won(6, 5), won(4, 3),
+               won(1, 2, 2)]
+    rows = {r["team_id"]: r for r in compute_standings(players, matches, SinglesFormat(5))}
+    p1, p6 = rows[1], rows[6]
+    assert (p1["game_points"], p1["buchholz"]) == (p6["game_points"], p6["buchholz"])
+    assert p1["fine_buchholz"] > p6["fine_buchholz"]
+    assert p1["set_diff"] < p6["set_diff"]
+    assert p1["rank"] < p6["rank"]

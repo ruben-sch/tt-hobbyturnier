@@ -48,6 +48,7 @@ def get_monitor_dashboard(tournament_id: int, db: Session = Depends(get_db)) -> 
             matches.append({
                 "match_id": m.id,
                 "slot": m.ko_slot,
+                "label": m.ko_label,
                 "team_a": m.team_a.name if m.team_a else "TBD",
                 "team_b": m.team_b.name if m.team_b else "TBD",
                 "score_a": m.score_a,

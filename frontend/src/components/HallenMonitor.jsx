@@ -322,7 +322,11 @@ export default function HallenMonitor({ tournaments = [] }) {
                         {stage.stage}
                       </div>
                       {stage.matches.map((m, mIdx) => (
-                        <div key={mIdx} className="bg-raised px-3 py-2 rounded-lg grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-lg">
+                        <React.Fragment key={mIdx}>
+                        {m.label && stage.matches.length > 1 && (
+                          <div className="text-sm text-muted">{m.label}</div>
+                        )}
+                        <div className="bg-raised px-3 py-2 rounded-lg grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-lg">
                           <span className={`truncate ${m.winner_team_id && m.score_a > m.score_b ? "font-semibold text-win" : "text-muted"}`}>
                             {m.team_a}
                           </span>
@@ -333,6 +337,7 @@ export default function HallenMonitor({ tournaments = [] }) {
                             {m.team_b}
                           </span>
                         </div>
+                        </React.Fragment>
                       ))}
                     </div>
                   ))}
@@ -407,6 +412,7 @@ export default function HallenMonitor({ tournaments = [] }) {
                     {!data.is_singles && <th className="px-4 py-2 font-medium">Spieler</th>}
                     <th className="px-4 py-2 text-center font-medium">{data.is_singles ? 'Siege' : 'Spielpunkte'}</th>
                     <th className="px-4 py-2 text-center font-medium">Buchholz</th>
+                    <th className="px-4 py-2 text-center font-medium">Feinw.</th>
                     <th className="px-4 py-2 text-center font-medium">Sätze</th>
                   </tr>
                 </thead>
@@ -429,6 +435,9 @@ export default function HallenMonitor({ tournaments = [] }) {
                       </td>
                       <td className="px-4 py-1.5 text-center score text-3xl text-muted">
                         {row.buchholz}
+                      </td>
+                      <td className="px-4 py-1.5 text-center tabular-nums text-muted">
+                        {row.fine_buchholz}
                       </td>
                       <td className="px-4 py-1.5 text-center tabular-nums text-muted">
                         {row.sets_won}:{row.sets_lost} ({diff(row.set_diff)})

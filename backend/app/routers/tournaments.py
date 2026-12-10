@@ -12,7 +12,9 @@ from backend.app.auth import require_admin
 from backend.app.database import get_db
 from backend.app.match_format import format_of
 from backend.app.models import Tournament
+from backend.app.placement import final_placement
 from backend.app.schemas import (
+    PlacementRow,
     StandingsRow,
     TournamentCreate,
     TournamentResponse,
@@ -109,6 +111,11 @@ def get_standings(tournament_id: int, db: Session = Depends(get_db)):
     return calculate_standings(tournament_id, db)
 
 
+@router.get("/{tournament_id}/placement", response_model=List[PlacementRow])
+def get_placement(tournament_id: int, db: Session = Depends(get_db)):
+    return final_placement(_get(tournament_id, db), db)
+
+
 @router.post("/{tournament_id}/teams/csv", dependencies=[Depends(require_admin)])
 async def import_teams_csv(tournament_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)):
     """2er-Teams: Teamname;Spieler 1;Spieler 2 per row. Einzelturnier: the player's name in the first column."""
@@ -151,6 +158,23 @@ def export_standings_csv(tournament_id: int, db: Session = Depends(get_db)):
         io.BytesIO(output.getvalue().encode("utf-8-sig")),
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename=turnier_ergebnisse_{tournament_id}.csv"}
+    )
+
+
+@router.get("/{tournament_id}/export/placement-csv")
+def export_placement_csv(tournament_id: int, db: Session = Depends(get_db)):
+    tournament = _get(tournament_id, db)
+    fmt = format_of(tournament)
+    output = io.StringIO()
+    writer = csv.writer(output, delimiter=";")
+    writer.writerow(fmt.placement_csv_header())
+    for s in final_placement(tournament, db):
+        writer.writerow(fmt.placement_csv_row(s))
+
+    return StreamingResponse(
+        io.BytesIO(output.getvalue().encode("utf-8-sig")),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename=endplatzierung_{tournament_id}.csv"}
     )
 
 

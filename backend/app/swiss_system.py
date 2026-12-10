@@ -32,6 +32,7 @@ def _row(team) -> Dict:
         "game_points": 0,       # games won (e.g. 4, 3, 2), in an Einzelturnier matches won
         "game_points_lost": 0,
         "buchholz": 0.0,
+        "fine_buchholz": 0.0,
         "sets_won": 0,
         "sets_lost": 0,
         "set_diff": 0,
@@ -40,7 +41,8 @@ def _row(team) -> Dict:
 
 def compute_standings(teams: Sequence, matches: Sequence, fmt: MatchFormat) -> List[Dict]:
     """
-    Ranks teams by game points, then Buchholz (the opponents' game points), then set difference.
+    Ranks teams by game points (in an Einzelturnier: wins), then Buchholz (the opponents' game
+    points), then Feinwertung (the opponents' Buchholz), then set difference.
 
     teams are the active teams, matches the completed Swiss matches (objects with team_a_id,
     team_b_id, winner_team_id, score_a, score_b and individual_games). A match only counts
@@ -97,8 +99,14 @@ def compute_standings(teams: Sequence, matches: Sequence, fmt: MatchFormat) -> L
     for team_id, opp_list in opponents.items():
         stats[team_id]["buchholz"] = float(sum(stats[o]["game_points"] for o in opp_list))
         stats[team_id]["set_diff"] = stats[team_id]["sets_won"] - stats[team_id]["sets_lost"]
+    for team_id, opp_list in opponents.items():
+        stats[team_id]["fine_buchholz"] = float(sum(stats[o]["buchholz"] for o in opp_list))
 
-    ranked = sorted(stats.values(), key=lambda x: (x["game_points"], x["buchholz"], x["set_diff"]), reverse=True)
+    ranked = sorted(
+        stats.values(),
+        key=lambda x: (x["game_points"], x["buchholz"], x["fine_buchholz"], x["set_diff"]),
+        reverse=True,
+    )
     for idx, row in enumerate(ranked):
         row["rank"] = idx + 1
     return ranked

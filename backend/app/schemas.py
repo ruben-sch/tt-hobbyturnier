@@ -85,6 +85,7 @@ class TeamMatchResponse(BaseModel):
     is_completed: bool
     winner_team_id: Optional[int] = None
     ko_slot: Optional[int] = None
+    ko_label: Optional[str] = None  # "Finale" or "Spiel um Platz 3" in the Finale round
     individual_games: List[IndividualGameResponse] = []
 
     model_config = ConfigDict(from_attributes=True)
@@ -122,6 +123,12 @@ class StandingsRow(BaseModel):
     game_points: int       # Won individual games (e.g. 4, 3, 2)
     game_points_lost: int  # Lost individual games
     buchholz: float        # Sum of opponents' game_points
+    fine_buchholz: float   # Feinwertung: sum of opponents' Buchholz
     sets_won: int
     sets_lost: int
     set_diff: int
+
+
+class PlacementRow(StandingsRow):
+    place: int       # Endplatzierung: KO result first, then the Swiss rank (placement.final_placement)
+    swiss_rank: int

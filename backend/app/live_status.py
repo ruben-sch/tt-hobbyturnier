@@ -82,6 +82,6 @@ def live_matches(db: Session) -> List[Dict[str, Any]]:
             "sets_to_win": format_of(t).sets_to_win,
             "is_singles": bool(t.is_singles),
             "round_number": m.round.round_number,
-            "ko_stage": m.round.ko_stage,
+            "ko_stage": m.ko_label or m.round.ko_stage,
         })
     return result
