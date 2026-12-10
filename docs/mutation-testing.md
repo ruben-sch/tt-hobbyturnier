@@ -67,3 +67,4 @@ frontend = Stryker's "% Mutation score total".
 | Date       | Commit    | Backend (mutmut)                       | Frontend (Stryker)   | Notes |
 |------------|-----------|----------------------------------------|----------------------|-------|
 | 2026-12-01 | `01b2fe0` | 96.9 % (2721/2808, 52 survived, 14 ?) | 67.6 % (680 survived)| First run. Gaps: `mcp_auth._load` token kind, `_issue` cleanup, `add_deciding_doubles`, `StandingsTable` |
+| 2026-12-10 | (this PR) | `mcp_auth` only: `_load`/`_issue` gaps closed | `StandingsTable` 47 % → 84 % | Partial runs; other modules unchanged |
