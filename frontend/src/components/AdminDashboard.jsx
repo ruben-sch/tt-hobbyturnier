@@ -21,6 +21,11 @@ import { isSingles, participants, pairNames, formatLabel } from '../lib/tourname
 import { Trash2, Upload, Lock, ArrowLeftRight, Check } from 'lucide-react';
 import { useLatestLoad } from '../hooks/useLatestLoad';
 
+const GENDER_LABELS = { w: 'weiblich', m: 'männlich', d: 'divers' };
+
+// "2016-03-24" → "24.03.2016"
+const germanDate = (iso) => (iso ? iso.split('-').reverse().join('.') : '');
+
 export default function AdminDashboard({ tournament, onTournamentChange }) {
   const [activeTab, setActiveTab] = useState('rounds'); // 'rounds', 'teams', 'settings'
   const [teams, setTeams] = useState([]);
@@ -31,13 +36,14 @@ export default function AdminDashboard({ tournament, onTournamentChange }) {
   const unit = participants(tournament);
 
   // New Team form
-  const [newTeam, setNewTeam] = useState({ name: '', player1_name: '', player2_name: '' });
+  const [newTeam, setNewTeam] = useState({ name: '', player1_name: '', player2_name: '', birth_date: '', gender: '' });
 
   // Settings form
   const [settingsForm, setSettingsForm] = useState({
     name: '',
     swiss_rounds_count: 5,
     best_of_sets: 5,
+    age_classes: '',
   });
 
   // Swap pairings state
@@ -66,6 +72,7 @@ export default function AdminDashboard({ tournament, onTournamentChange }) {
         name: tournament.name,
         swiss_rounds_count: tournament.swiss_rounds_count,
         best_of_sets: tournament.best_of_sets,
+        age_classes: tournament.age_classes || '',
       });
       loadAll();
     }
@@ -77,7 +84,9 @@ export default function AdminDashboard({ tournament, onTournamentChange }) {
     e.preventDefault();
     try {
       setLoading(true);
-      await updateTournament(tournament.id, settingsForm);
+      // Altersklassen only exist in an Einzelturnier
+      const { age_classes, ...rest } = settingsForm;
+      await updateTournament(tournament.id, singles ? { ...rest, age_classes } : rest);
       onTournamentChange && onTournamentChange();
       alert("Einstellungen gespeichert!");
     } catch (e) {
@@ -142,8 +151,10 @@ export default function AdminDashboard({ tournament, onTournamentChange }) {
       return;
     }
     try {
-      await createTeam(tournament.id, newTeam);
-      setNewTeam({ name: '', player1_name: '', player2_name: '' });
+      // Geburtsdatum and Geschlecht are optional and only exist in an Einzelturnier
+      const { birth_date, gender, ...rest } = newTeam;
+      await createTeam(tournament.id, singles ? { ...rest, birth_date: birth_date || null, gender: gender || null } : rest);
+      setNewTeam({ name: '', player1_name: '', player2_name: '', birth_date: '', gender: '' });
       loadAll();
     } catch (e) {
       alert("Fehler: " + e.message);
@@ -166,7 +177,8 @@ export default function AdminDashboard({ tournament, onTournamentChange }) {
     try {
       setLoading(true);
       const res = await uploadTeamsCsv(tournament.id, file);
-      alert(res.message);
+      const warnings = res.warnings?.length ? `\n\nOhne Geburtsdatum/Geschlecht übernommen:\n${res.warnings.join('\n')}` : '';
+      alert(res.message + warnings);
       loadAll();
     } catch (e) {
       alert("Fehler beim Upload: " + e.message);
@@ -562,6 +574,30 @@ export default function AdminDashboard({ tournament, onTournamentChange }) {
                     className="field mt-1.5"
                   />
                 </label>
+                {singles && <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <label className="label block">
+                    Geburtsdatum (optional)
+                    <input
+                      type="date"
+                      value={newTeam.birth_date}
+                      onChange={(e) => setNewTeam({ ...newTeam, birth_date: e.target.value })}
+                      className="field mt-1.5"
+                    />
+                  </label>
+                  <label className="label block">
+                    Geschlecht (optional)
+                    <select
+                      value={newTeam.gender}
+                      onChange={(e) => setNewTeam({ ...newTeam, gender: e.target.value })}
+                      className="field mt-1.5"
+                    >
+                      <option value="">–</option>
+                      <option value="w">weiblich</option>
+                      <option value="m">männlich</option>
+                      <option value="d">divers</option>
+                    </select>
+                  </label>
+                </div>}
                 {!singles && <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <label className="label block">
                     Spieler 1 Name
@@ -601,7 +637,7 @@ export default function AdminDashboard({ tournament, onTournamentChange }) {
                 <h3 className="section-title mb-1">CSV-Import</h3>
                 <p className="text-sm text-muted mb-4">
                   {singles
-                    ? <>Importiere mehrere Spieler gleichzeitig via CSV (ein Name pro Zeile, weitere Spalten werden ignoriert).</>
+                    ? <>Importiere Spieler via CSV: ein Name pro Zeile, oder das Google Sheet der Anmeldung (Datei › Herunterladen › CSV) mit Spalten wie <span className="font-medium text-ink">Vorname, Nachname, Geburtsdatum, Geschlecht</span>. Bereits angemeldete Namen werden übersprungen.</>
                     : <>Importiere mehrere Teams gleichzeitig via CSV (Format: <span className="font-medium text-ink">Teamname;Spieler1;Spieler2</span>).</>}
                 </p>
 
@@ -633,6 +669,8 @@ export default function AdminDashboard({ tournament, onTournamentChange }) {
                   <tr>
                     <th className="px-4 py-3 font-medium w-12">#</th>
                     <th className="px-4 py-3 font-medium">{singles ? 'Spieler' : 'Mannschaftsname'}</th>
+                    {singles && <th className="px-4 py-3 font-medium">Geburtsdatum</th>}
+                    {singles && <th className="px-4 py-3 font-medium">Geschlecht</th>}
                     {!singles && <th className="px-4 py-3 font-medium">Spieler 1</th>}
                     {!singles && <th className="px-4 py-3 font-medium">Spieler 2</th>}
                     <th className="px-4 py-3 font-medium text-right">Aktionen</th>
@@ -643,6 +681,8 @@ export default function AdminDashboard({ tournament, onTournamentChange }) {
                     <tr key={t.id} className="hover:bg-raised transition-colors">
                       <td className="px-4 py-2 text-muted tabular-nums">{idx + 1}</td>
                       <td className="px-4 py-2 font-semibold text-ink">{t.name}</td>
+                      {singles && <td className="px-4 py-2 text-muted tabular-nums">{germanDate(t.birth_date)}</td>}
+                      {singles && <td className="px-4 py-2 text-muted">{GENDER_LABELS[t.gender] || ''}</td>}
                       {!singles && <td className="px-4 py-2 text-muted">{t.player1_name}</td>}
                       {!singles && <td className="px-4 py-2 text-muted">{t.player2_name}</td>}
                       <td className="px-4 py-1 text-right">
@@ -659,7 +699,7 @@ export default function AdminDashboard({ tournament, onTournamentChange }) {
                   ))}
                   {teams.length === 0 && (
                     <tr>
-                      <td colSpan={singles ? 3 : 5} className="p-8 text-center text-muted">
+                      <td colSpan={5} className="p-8 text-center text-muted">
                         {singles ? 'Noch keine Spieler angelegt.' : 'Noch keine Mannschaften angelegt.'}
                       </td>
                     </tr>
@@ -715,6 +755,22 @@ export default function AdminDashboard({ tournament, onTournamentChange }) {
                   </select>
                 </label>
               </div>
+
+              {singles && (
+                <label className="label block">
+                  Altersklassen für den Export „Top 4 je Klasse“ (optional)
+                  <textarea
+                    rows={3}
+                    placeholder={'Eine Klasse pro Zeile: Name: Jahrgang von-bis\nz. B. AK I: 2014-2015\nAK II: 2016-2017\nAK III: 2018-'}
+                    value={settingsForm.age_classes}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, age_classes: e.target.value })}
+                    className="field mt-1.5 font-mono text-sm"
+                  />
+                  <span className="block mt-1 text-sm text-muted font-normal">
+                    Alle spielen gemeinsam; die Klassen (je weiblich/männlich) gelten nur für den Export. Leer: nur nach Geschlecht.
+                  </span>
+                </label>
+              )}
 
               <p className="text-sm text-muted">
                 Spielform: <span className="font-medium text-ink">

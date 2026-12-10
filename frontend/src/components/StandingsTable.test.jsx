@@ -52,6 +52,15 @@ describe('StandingsTable', () => {
     open.mockRestore();
   });
 
+  it('exports the top 4 per class in an Einzelturnier', async () => {
+    api.fetchStandings.mockResolvedValue([standingsRow(1, 'Lena')]);
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    render(<StandingsTable tournament={{ id: 7, is_singles: true }} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Top 4 je Klasse' }));
+    expect(open).toHaveBeenCalledWith('/api/tournaments/7/export/class-placement-csv', '_blank');
+    open.mockRestore();
+  });
+
   it('skips the Endplatzierung before the KO phase', async () => {
     api.fetchStandings.mockResolvedValue([standingsRow(1, 'Asse')]);
     render(<StandingsTable tournament={tournament} />);

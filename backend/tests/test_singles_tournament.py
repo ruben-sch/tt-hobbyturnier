@@ -119,7 +119,8 @@ def test_csv_import_and_export(client):
     t_id = singles_tournament(client)
     csv = "Spieler;Verein\nAnna;TV A\n\nBernd\n;leer\n".encode()
     res = client.post(f"/api/tournaments/{t_id}/teams/csv", files={"file": ("s.csv", io.BytesIO(csv), "text/csv")})
-    assert res.json() == {"message": "2 Spieler erfolgreich importiert", "teams": ["Anna", "Bernd"]}
+    assert res.json() == {"message": "2 Spieler erfolgreich importiert", "teams": ["Anna", "Bernd"],
+                          "skipped": [], "warnings": []}
 
     export = client.get(f"/api/tournaments/{t_id}/export/csv").content.decode("utf-8-sig").splitlines()
     assert export[0] == "Platz;Spieler;Spiele;S;N;Buchholz;Feinwertung;Sätze+;Sätze-;Satz-Diff"

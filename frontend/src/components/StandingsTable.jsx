@@ -55,6 +55,10 @@ export default function StandingsTable({ tournament }) {
     window.open(`/api/tournaments/${tournament.id}/export/placement-csv`, '_blank');
   };
 
+  const handleExportClasses = () => {
+    window.open(`/api/tournaments/${tournament.id}/export/class-placement-csv`, '_blank');
+  };
+
   const handleExportPdf = () => {
     window.open(`/api/tournaments/${tournament.id}/export/pdf`, '_blank');
   };
@@ -87,7 +91,17 @@ export default function StandingsTable({ tournament }) {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className={`grid gap-2 ${singles ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            {singles && (
+              <button
+                onClick={handleExportClasses}
+                title="Endplatzierung: die besten 4 je Altersklasse und Geschlecht, für die Meldung an den Kreis"
+                className="btn btn-secondary px-4"
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+                <span>Top 4 je Klasse</span>
+              </button>
+            )}
             <button onClick={handleExportCsv} className="btn btn-secondary px-4">
               <Download className="w-4 h-4" aria-hidden="true" />
               <span>CSV Export</span>

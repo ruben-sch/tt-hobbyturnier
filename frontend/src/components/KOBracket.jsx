@@ -4,6 +4,7 @@ import { useLiveEvent, MATCH_EVENTS } from '../hooks/useLiveEvents';
 import { ArrowRight, Check } from 'lucide-react';
 import { TeamRow } from './RoundHistory';
 import { useLatestLoad } from '../hooks/useLatestLoad';
+import { isSingles } from '../lib/tournamentFormat';
 
 export default function KOBracket({ tournament, isAdmin, onRoundChange }) {
   const [koRounds, setKoRounds] = useState([]);
@@ -59,7 +60,9 @@ export default function KOBracket({ tournament, isAdmin, onRoundChange }) {
         <div>
           <h2 className="page-title">KO-Endrunde</h2>
           <p className="page-lead">
-            Best of 5 Matches (vorzeitiges Ende bei 3 Siegen). Bei 2:2 Gleichstand: Entscheidungsdoppel.
+            {isSingles(tournament)
+              ? 'Ein Spiel pro Begegnung, der Sieger kommt weiter. Die Halbfinal-Verlierer spielen um Platz 3.'
+              : 'Best of 5 Matches (vorzeitiges Ende bei 3 Siegen). Bei 2:2 Gleichstand: Entscheidungsdoppel. Die Halbfinal-Verlierer spielen um Platz 3.'}
           </p>
         </div>
 

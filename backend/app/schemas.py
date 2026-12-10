@@ -9,6 +9,8 @@ class TeamBase(BaseModel):
     # In an Einzelturnier only name (the player) is needed: player1_name defaults to it, player2_name stays "".
     player1_name: str = ""
     player2_name: str = ""
+    birth_date: Optional[str] = None  # Einzelturnier: e.g. 24.03.2016 in, ISO YYYY-MM-DD out
+    gender: Optional[str] = None      # "m", "w" or "d" (Junge/Mädchen … are understood)
 
 
 class TeamCreate(TeamBase):
@@ -29,6 +31,7 @@ class TournamentBase(BaseModel):
     ko_teams_count: int = 4
     best_of_sets: int = 5
     is_singles: bool = False  # Einzelturnier; only set at creation
+    age_classes: Optional[str] = None  # "Name: Jahrgang von-bis" per line (player_classes)
 
 
 class TournamentCreate(TournamentBase):
@@ -41,6 +44,7 @@ class TournamentUpdate(BaseModel):
     ko_teams_count: Optional[int] = None
     best_of_sets: Optional[int] = None
     is_active: Optional[bool] = None  # False: abschließen, True: wieder öffnen
+    age_classes: Optional[str] = None
 
 
 class TournamentResponse(TournamentBase):
@@ -132,3 +136,10 @@ class StandingsRow(BaseModel):
 class PlacementRow(StandingsRow):
     place: int       # Endplatzierung: KO result first, then the Swiss rank (placement.final_placement)
     swiss_rank: int
+
+
+class ClassPlacementRow(PlacementRow):
+    class_name: str  # e.g. "AK I weiblich"
+    class_place: int
+    birth_date: Optional[str] = None
+    gender: Optional[str] = None

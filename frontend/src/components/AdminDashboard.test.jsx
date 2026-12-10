@@ -285,6 +285,13 @@ describe('AdminDashboard', () => {
       expect(api.uploadTeamsCsv).toHaveBeenCalledWith(1, file);
       expect(alert).toHaveBeenCalledWith('2 Teams erfolgreich importiert');
 
+      api.uploadTeamsCsv.mockResolvedValue({
+        message: '1 Spieler erfolgreich importiert', warnings: ['Tim: Geburtsdatum „x“ nicht lesbar'],
+      });
+      await user.upload(input, file);
+      expect(alert).toHaveBeenCalledWith(
+        '1 Spieler erfolgreich importiert\n\nOhne Geburtsdatum/Geschlecht übernommen:\nTim: Geburtsdatum „x“ nicht lesbar');
+
       api.uploadTeamsCsv.mockRejectedValue(new Error('Kaputt'));
       await user.upload(input, file);
       expect(alert).toHaveBeenCalledWith('Fehler beim Upload: Kaputt');
@@ -440,7 +447,34 @@ describe('AdminDashboard', () => {
 
       await user.type(screen.getByPlaceholderText('Vor- und Nachname'), 'Ben');
       await user.click(screen.getByRole('button', { name: 'Spieler hinzufügen' }));
-      expect(api.createTeam).toHaveBeenCalledWith(1, { name: 'Ben', player1_name: '', player2_name: '' });
+      expect(api.createTeam).toHaveBeenCalledWith(1, {
+        name: 'Ben', player1_name: '', player2_name: '', birth_date: null, gender: null,
+      });
+    });
+
+    it('takes Geburtsdatum and Geschlecht for a late registration and shows them', async () => {
+      const { user } = singlesSetup({
+        teamList: [{ id: 1, name: 'Lena Maier', player1_name: 'Lena Maier', player2_name: '', birth_date: '2016-03-24', gender: 'w' }],
+      });
+      await user.click(await screen.findByRole('button', { name: 'Spieler (1)' }));
+      expect(screen.getByText('24.03.2016')).toBeInTheDocument();
+      expect(screen.getByRole('cell', { name: 'weiblich' })).toBeInTheDocument();
+
+      await user.type(screen.getByPlaceholderText('Vor- und Nachname'), 'Tim Roth');
+      await user.type(screen.getByLabelText('Geburtsdatum (optional)'), '2015-11-02');
+      await user.selectOptions(screen.getByLabelText('Geschlecht (optional)'), 'm');
+      await user.click(screen.getByRole('button', { name: 'Spieler hinzufügen' }));
+      expect(api.createTeam).toHaveBeenCalledWith(1, {
+        name: 'Tim Roth', player1_name: '', player2_name: '', birth_date: '2015-11-02', gender: 'm',
+      });
+    });
+
+    it('saves the Altersklassen in the settings', async () => {
+      const { user } = singlesSetup();
+      await user.click(await screen.findByRole('button', { name: 'Einstellungen' }));
+      await user.type(screen.getByLabelText(/Altersklassen/), 'AK I: 2014-2015');
+      await user.click(screen.getByRole('button', { name: /Änderungen speichern/ }));
+      expect(api.updateTournament).toHaveBeenCalledWith(1, expect.objectContaining({ age_classes: 'AK I: 2014-2015' }));
     });
 
     it('loads demo players and shows the fixed Spielform in the settings', async () => {
