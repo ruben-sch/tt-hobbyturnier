@@ -1,9 +1,26 @@
-import pytest
-from fastapi.testclient import TestClient
+import atexit
+import contextlib
+import os
+import tempfile
 
-from backend.app.auth import pin_attempts
-from backend.app.database import Base, engine
-from backend.app.main import app
+# mutmut runs every mutant in its own worker process, several at once. Before the app
+# (and its engine) is imported, give each worker its own database instead of the shared file.
+if "MUTANT_UNDER_TEST" in os.environ and "DATABASE_URL" not in os.environ:
+    _mutant_db = os.path.join(tempfile.gettempdir(), f"tt-mutmut-{os.getpid()}.db")
+    os.environ["DATABASE_URL"] = f"sqlite:///{_mutant_db}"
+
+    @atexit.register
+    def _remove_mutant_db():
+        with contextlib.suppress(OSError):
+            os.remove(_mutant_db)
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from backend.app.auth import pin_attempts  # noqa: E402
+from backend.app.database import Base, engine  # noqa: E402
+from backend.app.main import app  # noqa: E402
+from backend.app.mcp_server import mcp  # noqa: E402
 
 # Sent on every request so the tests also pass where admin endpoints check the PIN.
 ADMIN = {"X-Admin-Pin": "admin123"}
@@ -30,7 +47,10 @@ def clean_db():
 
 @pytest.fixture(scope="session")
 def mcp_http():
-    """Client that runs the app lifespan (MCP session manager), which may only start once per process."""
+    """Client that runs the app lifespan (MCP session manager), which may only start once per instance.
+    mutmut runs the whole suite twice in one process, so a manager that already ran and shut down is
+    marked as fresh again (its run() clears all other state on exit)."""
+    mcp.session_manager._has_started = False
     with TestClient(app) as http:
         yield http
 
