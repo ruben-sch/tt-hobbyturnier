@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import StandingsTable from './StandingsTable';
 import * as api from '../services/api';
@@ -100,5 +100,81 @@ describe('StandingsTable', () => {
     expect(screen.getByText('1 - 1')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Spieler suchen...')).toBeInTheDocument();
     expect(screen.getByText(/Summe der Siege/)).toBeInTheDocument();
+  });
+
+  it('finds a team by either player, ignoring case', async () => {
+    api.fetchStandings.mockResolvedValue([
+      standingsRow(1, 'Asse', { player1: 'Xaver', player2: 'Yvonne' }), standingsRow(2, 'Blocker'),
+    ]);
+    const user = userEvent.setup();
+    render(<StandingsTable tournament={tournament} />);
+    await screen.findByText('Asse');
+    const search = screen.getByRole('textbox', { name: 'Team oder Spieler suchen' });
+
+    await user.type(search, 'xaver');
+    expect(screen.getByText('Asse')).toBeInTheDocument();
+    expect(screen.queryByText('Blocker')).not.toBeInTheDocument();
+
+    await user.clear(search);
+    await user.type(search, 'BLOCKER ZWEI');
+    expect(screen.getByText('Blocker')).toBeInTheDocument();
+    expect(screen.queryByText('Asse')).not.toBeInTheDocument();
+
+    await user.clear(search);
+    await user.type(search, 'ASS');
+    expect(screen.getByText('Asse')).toBeInTheDocument();
+  });
+
+  it('shows the pair column for teams only', async () => {
+    api.fetchStandings.mockResolvedValue([standingsRow(1, 'Asse')]);
+    const { unmount } = render(<StandingsTable tournament={tournament} />);
+    expect(await screen.findByText('Asse Eins & Asse Zwei')).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader')).toHaveLength(8);
+    unmount();
+
+    render(<StandingsTable tournament={{ id: 7, is_singles: true }} />);
+    await screen.findByText('Asse');
+    expect(screen.queryByText('Asse Eins & Asse Zwei')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader')).toHaveLength(7);
+  });
+
+  it('highlights the podium, places 1 to 3', async () => {
+    api.fetchStandings.mockResolvedValue([1, 2, 3, 4].map((rank) => standingsRow(rank, `Team ${rank}`)));
+    render(<StandingsTable tournament={tournament} />);
+    await screen.findByText('Team 4');
+
+    const rankBadge = (rank) => within(screen.getByText(`Team ${rank}`).closest('tr')).getAllByRole('cell')[0].firstChild;
+    expect(rankBadge(1)).toHaveClass('bg-ink');
+    expect(rankBadge(3)).toHaveClass('bg-ink');
+    expect(rankBadge(4)).not.toHaveClass('bg-ink');
+    expect(screen.queryByText('Keine Einträge gefunden.')).not.toBeInTheDocument();
+  });
+
+  it('says it is loading until the first answer arrives', async () => {
+    let resolve;
+    api.fetchStandings.mockReturnValue(new Promise((r) => { resolve = r; }));
+    render(<StandingsTable tournament={tournament} />);
+    expect(screen.getByText('Lade Tabelle...')).toBeInTheDocument();
+
+    resolve([]);
+    expect(await screen.findByText('Keine Einträge gefunden.')).toBeInTheDocument();
+  });
+
+  it('logs a failed load', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    api.fetchStandings.mockRejectedValue(new Error('offline'));
+    render(<StandingsTable tournament={tournament} />);
+
+    await screen.findByText('Keine Einträge gefunden.');
+    expect(error).toHaveBeenCalledWith(new Error('offline'));
+  });
+
+  it('loads the newly picked tournament', async () => {
+    api.fetchStandings.mockResolvedValue([]);
+    const { rerender } = render(<StandingsTable tournament={{ id: 1 }} />);
+    await screen.findByText('Keine Einträge gefunden.');
+    rerender(<StandingsTable tournament={{ id: 2 }} />);
+
+    await vi.waitFor(() => expect(api.fetchStandings).toHaveBeenLastCalledWith(2));
   });
 });

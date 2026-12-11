@@ -4,7 +4,9 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from backend.app.mcp_auth import MAX_PIN_ATTEMPTS, provider
+from backend.app.database import SessionLocal
+from backend.app.mcp_auth import ACCESS_TOKEN_TTL, MAX_PIN_ATTEMPTS, _hash, provider
+from backend.app.models import OAuthToken as StoredToken
 
 CALLBACK = "https://claude.ai/api/mcp/auth_callback"
 MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
@@ -126,3 +128,37 @@ def test_too_many_wrong_pins_end_the_login(oauth, mcp_http):
 
     assert oauth.enter_pin(request_id, "admin123").status_code == 400
     assert mcp_http.get("/oauth/login", params={"request": request_id}).status_code == 400
+
+
+def test_tokens_only_work_as_their_own_kind(oauth):
+    tokens = oauth.tokens()
+    assert tokens["expires_in"] == ACCESS_TOKEN_TTL
+
+    # A refresh token is no access token, and an access token can't be refreshed
+    assert oauth.list_tools(tokens["refresh_token"]).status_code == 401
+    assert "access_token" not in oauth.exchange(refresh_token=tokens["access_token"])
+    assert oauth.list_tools(tokens["access_token"]).status_code == 200
+
+
+def _expire(token, at):
+    with SessionLocal() as db:
+        db.get(StoredToken, _hash(token)).expires_at = at
+        db.commit()
+
+
+def test_expired_tokens_are_rejected_and_cleaned_up(oauth):
+    old = oauth.tokens()
+    _expire(old["access_token"], 1)
+    _expire(old["refresh_token"], 1)
+
+    assert oauth.list_tools(old["access_token"]).status_code == 401
+    assert "access_token" not in oauth.exchange(refresh_token=old["refresh_token"])
+
+    # Issuing new tokens removes the expired ones, but keeps every token that is still valid
+    still_valid = oauth.tokens()
+    new = oauth.tokens()
+    with SessionLocal() as db:
+        assert db.get(StoredToken, _hash(old["access_token"])) is None
+        assert db.get(StoredToken, _hash(old["refresh_token"])) is None
+    assert oauth.list_tools(still_valid["access_token"]).status_code == 200
+    assert oauth.list_tools(new["access_token"]).status_code == 200
