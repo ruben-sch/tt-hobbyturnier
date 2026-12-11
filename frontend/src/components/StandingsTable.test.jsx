@@ -166,13 +166,13 @@ describe('StandingsTable', () => {
     api.fetchStandings.mockResolvedValue([standingsRow(1, 'Asse')]);
     const { unmount } = render(<StandingsTable tournament={tournament} />);
     expect(await screen.findByText('Asse Eins & Asse Zwei')).toBeInTheDocument();
-    expect(screen.getAllByRole('columnheader')).toHaveLength(8);
+    expect(screen.getAllByRole('columnheader')).toHaveLength(9); // incl. Feinwertung
     unmount();
 
     render(<StandingsTable tournament={{ id: 7, is_singles: true }} />);
     await screen.findByText('Asse');
     expect(screen.queryByText('Asse Eins & Asse Zwei')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('columnheader')).toHaveLength(7);
+    expect(screen.getAllByRole('columnheader')).toHaveLength(8);
   });
 
   it('highlights the podium, places 1 to 3', async () => {
