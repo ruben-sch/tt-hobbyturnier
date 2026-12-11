@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.match_flow import open_match
 from backend.app.match_format import format_of
-from backend.app.models import Round, Team, Tournament
+from backend.app.models import FINAL_STAGE, THIRD_PLACE_SLOT, Round, Team, Tournament
 from backend.app.swiss_system import calculate_standings, generate_swiss_round_pairings
 
 # (team_a_id, team_b_id or None for a bye, KO slot or None)
@@ -56,20 +56,30 @@ def start_ko(tournament: Tournament, team_count: int, db: Session) -> Round:
 
 
 def advance_ko(tournament: Tournament, db: Session) -> Round:
-    """Closes the finished KO round and pairs its winners in slot order (winner 1 vs 2, 3 vs 4)."""
+    """Closes the finished KO round and pairs its winners in slot order (winner 1 vs 2, 3 vs 4).
+
+    After the Halbfinale the Finale round also holds the Spiel um Platz 3 of the two losers.
+    """
     last_round = next((r for r in reversed(tournament.rounds) if r.round_type == "ko"), None)
     if not last_round:
         raise ValueError("Keine vorherige KO-Runde gefunden.")
+    if last_round.ko_stage == FINAL_STAGE:
+        raise ValueError("Das Finale ist die letzte KO-Runde.")
     if any(not m.is_completed for m in last_round.team_matches):
         raise ValueError("Es sind noch nicht alle Begegnungen der aktuellen KO-Runde abgeschlossen.")
 
-    winners = [m.winner_team_id for m in sorted(last_round.team_matches, key=lambda m: m.ko_slot)]
+    played = sorted(last_round.team_matches, key=lambda m: m.ko_slot)
+    winners = [m.winner_team_id for m in played]
     if len(winners) not in NEXT_KO_STAGE:
         raise ValueError(f"Ungültige Anzahl an Siegern für Folgerunde ({len(winners)})")
 
     _close(last_round)
+    stage = NEXT_KO_STAGE[len(winners)]
     pairings = [(winners[i], winners[i + 1], i // 2 + 1) for i in range(0, len(winners), 2)]
-    return _open_round(tournament, "ko", NEXT_KO_STAGE[len(winners)], pairings, db)
+    if stage == FINAL_STAGE:
+        losers = [m.team_b_id if m.winner_team_id == m.team_a_id else m.team_a_id for m in played]
+        pairings.append((losers[0], losers[1], THIRD_PLACE_SLOT))
+    return _open_round(tournament, "ko", stage, pairings, db)
 
 
 def complete_round(round_obj: Round) -> None:

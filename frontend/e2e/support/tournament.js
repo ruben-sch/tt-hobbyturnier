@@ -87,12 +87,17 @@ export class Ledger {
     return this.row(teamA).opponents.includes(teamB);
   }
 
+  buchholz(name) {
+    return this.row(name).opponents.reduce((sum, o) => sum + this.row(o).points, 0);
+  }
+
   expected(name) {
     const r = this.row(name);
     return {
       played: r.played, won: r.won, drawn: r.drawn, lost: r.lost,
       points: r.points, pointsLost: r.pointsLost,
-      buchholz: r.opponents.reduce((sum, o) => sum + this.row(o).points, 0),
+      buchholz: this.buchholz(name),
+      fineBuchholz: r.opponents.reduce((sum, o) => sum + this.buchholz(o), 0),
       setsWon: r.setsWon, setsLost: r.setsLost, setDiff: r.setsWon - r.setsLost,
     };
   }
@@ -234,7 +239,8 @@ export class TournamentDriver {
     this.expectNoProblems();
   }
 
-  // Reads the "Tabelle" view as plain values.
+  // Reads the "Tabelle" view as plain values (Platz, Mannschaft, Spieler, Spiele, S-U-N, Spielpunkte,
+  // Buchholz, Feinwertung, Sätze).
   async readStandings() {
     await this.goto('Tabelle');
     const rows = this.page.locator('tbody tr');
@@ -244,10 +250,10 @@ export class TournamentDriver {
       .map((cells) => {
         const [won, drawn, lost] = cells[4].split('-').map((x) => Number(x.trim()));
         const [points, pointsLost] = pair(cells[5]);
-        const setsMatch = cells[7].match(/^(\d+)\s*:\s*(\d+)\s*\(([+-]?\d+)\)$/);
+        const setsMatch = cells[8].match(/^(\d+)\s*:\s*(\d+)\s*\(([+-]?\d+)\)$/);
         return {
           rank: Number(cells[0]), name: cells[1], players: cells[2], played: Number(cells[3]),
-          won, drawn, lost, points, pointsLost, buchholz: Number(cells[6]),
+          won, drawn, lost, points, pointsLost, buchholz: Number(cells[6]), fineBuchholz: Number(cells[7]),
           setsWon: Number(setsMatch[1]), setsLost: Number(setsMatch[2]), setDiff: Number(setsMatch[3]),
         };
       });
@@ -282,7 +288,7 @@ export class TournamentDriver {
 
   async screenshotBracket(prefix, stage) {
     await this.goto('KO-Baum');
-    await expect(this.page.getByText(stage, { exact: true })).toBeVisible();
+    await expect(this.page.getByText(stage, { exact: true }).first()).toBeVisible();
     await this.screenshot(`${prefix}-ko-baum`);
   }
 }

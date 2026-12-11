@@ -174,6 +174,12 @@ export async function fetchStandings(tournamentId) {
   return res.json();
 }
 
+export async function fetchPlacement(tournamentId) {
+  const res = await fetch(`${API_BASE}/tournaments/${tournamentId}/placement`);
+  if (!res.ok) throw new Error("Fehler beim Laden der Endplatzierung");
+  return res.json();
+}
+
 export async function fetchMatch(matchId) {
   const res = await fetch(`${API_BASE}/matches/${matchId}`);
   if (!res.ok) throw new Error("Fehler beim Laden des Spiels");

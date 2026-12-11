@@ -25,7 +25,8 @@ async def create_team(tournament_id: int, payload: TeamCreate, db: Session = Dep
         raise HTTPException(status_code=404, detail="Turnier nicht gefunden")
 
     try:
-        team = format_of(t).new_team(t.id, payload.name, payload.player1_name, payload.player2_name)
+        team = format_of(t).new_team(t.id, payload.name, payload.player1_name, payload.player2_name,
+                                     payload.birth_date, payload.gender)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     db.add(team)

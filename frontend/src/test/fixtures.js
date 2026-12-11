@@ -11,6 +11,7 @@ export const standingsRow = (rank, name, extra = {}) => ({
   game_points: 5,
   game_points_lost: 3,
   buchholz: 4,
+  fine_buchholz: 9,
   sets_won: 15,
   sets_lost: 10,
   set_diff: 5,

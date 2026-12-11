@@ -64,11 +64,16 @@ class SinglesLedger {
     return this.row(a).opponents.includes(b);
   }
 
+  buchholz(name) {
+    return this.row(name).opponents.reduce((sum, o) => sum + this.row(o).won, 0);
+  }
+
   expected(name) {
     const r = this.row(name);
     return {
       played: r.played, won: r.won, lost: r.lost, points: r.won,
-      buchholz: r.opponents.reduce((sum, o) => sum + this.row(o).won, 0),
+      buchholz: this.buchholz(name),
+      fineBuchholz: r.opponents.reduce((sum, o) => sum + this.buchholz(o), 0),
       setsWon: r.setsWon, setsLost: r.setsLost, setDiff: r.setsWon - r.setsLost,
     };
   }
@@ -140,7 +145,7 @@ async function playMixed(driver, rng, entries) {
   return played;
 }
 
-// The "Tabelle" of an Einzelturnier: Platz, Spieler, Spiele, S - N, Siege, Buchholz, Sätze.
+// The "Tabelle" of an Einzelturnier: Platz, Spieler, Spiele, S - N, Siege, Buchholz, Feinwertung, Sätze.
 async function readSinglesStandings(driver, t) {
   const page = driver.page;
   await selectTournament(page, t);
@@ -151,10 +156,10 @@ async function readSinglesStandings(driver, t) {
   return (await rows.evaluateAll((trs) => trs.map((tr) => [...tr.cells].map((td) => td.textContent.trim()))))
     .map((cells) => {
       const [won, lost] = cells[3].split('-').map((x) => Number(x.trim()));
-      const sets = cells[6].match(/^(\d+)\s*:\s*(\d+)\s*\(([+-]?\d+)\)$/);
+      const sets = cells[7].match(/^(\d+)\s*:\s*(\d+)\s*\(([+-]?\d+)\)$/);
       return {
         rank: Number(cells[0]), name: cells[1], played: Number(cells[2]), won, lost,
-        points: Number(cells[4]), buchholz: Number(cells[5]),
+        points: Number(cells[4]), buchholz: Number(cells[5]), fineBuchholz: Number(cells[6]),
         setsWon: Number(sets[1]), setsLost: Number(sets[2]), setDiff: Number(sets[3]),
       };
     });
@@ -169,9 +174,7 @@ async function expectStandings(driver, t, label) {
   standings.forEach((row, i) => {
     expect(row.rank).toBe(i + 1);
     if (i === 0) return;
-    const key = (r) => [r.points, r.buchholz, r.setDiff];
-    const [p, c] = [key(standings[i - 1]), key(row)];
-    const ordered = p[0] > c[0] || (p[0] === c[0] && (p[1] > c[1] || (p[1] === c[1] && p[2] >= c[2])));
+    const ordered = sortedBefore(standings[i - 1], row);
     expect(ordered, `${t.tournament.name}: Sortierung Platz ${i} vor ${i + 1}`).toBe(true);
   });
   return standings;
@@ -292,6 +295,10 @@ for (const scenario of SCENARIOS) {
           } else {
             const next = [];
             for (let i = 0; i < winners.length; i += 2) next.push([winners[i], winners[i + 1]]);
+            if (NEXT_STAGE[state.stage] === 'Finale') {
+              // The semifinal losers play for place 3 in the Finale round
+              next.push(state.pairs.map(([a, b], i) => (winners[i] === a ? b : a)));
+            }
             ko.set(t.tournament.id, { stage: NEXT_STAGE[state.stage], pairs: next });
           }
         }
@@ -299,6 +306,14 @@ for (const scenario of SCENARIOS) {
     }
     driver.expectNoProblems();
   });
+}
+
+// Sorted by wins, then Buchholz, then Feinwertung, then set difference (ties allowed).
+function sortedBefore(prev, row) {
+  const key = (r) => [r.points, r.buchholz, r.fineBuchholz, r.setDiff];
+  const [p, c] = [key(prev), key(row)];
+  const i = p.findIndex((v, k) => v !== c[k]);
+  return i === -1 || p[i] > c[i];
 }
 
 function ledgerHas(t, name) {

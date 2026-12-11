@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { fetchStandings } from '../services/api';
+import { fetchStandings, fetchPlacement } from '../services/api';
 import { useLiveEvent, MATCH_EVENTS, TEAM_EVENTS } from '../hooks/useLiveEvents';
-import { Download, FileText, Search } from 'lucide-react';
+import { Download, FileText, Search, Trophy } from 'lucide-react';
 import { isSingles, pairNames } from '../lib/tournamentFormat';
 import { useLatestLoad } from '../hooks/useLatestLoad';
 
 export default function StandingsTable({ tournament }) {
   const [standings, setStandings] = useState([]);
+  const [placement, setPlacement] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -15,8 +16,15 @@ export default function StandingsTable({ tournament }) {
     const isLatest = beginLoad();
     try {
       // No loading state on refetches, so live updates don't flicker
-      const data = await fetchStandings(tournament.id);
-      if (isLatest()) setStandings(data);
+      const [data, places] = await Promise.all([
+        fetchStandings(tournament.id),
+        // The Endplatzierung differs from the Swiss table only once the KO phase began
+        tournament.ko_enabled ? fetchPlacement(tournament.id) : Promise.resolve([]),
+      ]);
+      if (isLatest()) {
+        setStandings(data);
+        setPlacement(places);
+      }
     } catch (e) {
       console.error(e);
     } finally {
@@ -43,6 +51,14 @@ export default function StandingsTable({ tournament }) {
     window.open(`/api/tournaments/${tournament.id}/export/csv`, '_blank');
   };
 
+  const handleExportPlacement = () => {
+    window.open(`/api/tournaments/${tournament.id}/export/placement-csv`, '_blank');
+  };
+
+  const handleExportClasses = () => {
+    window.open(`/api/tournaments/${tournament.id}/export/class-placement-csv`, '_blank');
+  };
+
   const handleExportPdf = () => {
     window.open(`/api/tournaments/${tournament.id}/export/pdf`, '_blank');
   };
@@ -57,7 +73,7 @@ export default function StandingsTable({ tournament }) {
         <div>
           <h2 className="page-title">Tabelle</h2>
           <p className="page-lead">
-            Schweizer System · sortiert nach {singles ? 'Siegen' : 'Spielpunkten'}, Buchholz-Wertung und Satzdifferenz
+            Schweizer System · sortiert nach {singles ? 'Siegen' : 'Spielpunkten'}, Buchholz, Feinwertung und Satzdifferenz
           </p>
         </div>
 
@@ -75,7 +91,17 @@ export default function StandingsTable({ tournament }) {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className={`grid gap-2 ${singles ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            {singles && (
+              <button
+                onClick={handleExportClasses}
+                title="Endplatzierung: die besten 4 je Altersklasse und Geschlecht, für die Meldung an den Kreis"
+                className="btn btn-secondary px-4"
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+                <span>Top 4 je Klasse</span>
+              </button>
+            )}
             <button onClick={handleExportCsv} className="btn btn-secondary px-4">
               <Download className="w-4 h-4" aria-hidden="true" />
               <span>CSV Export</span>
@@ -93,6 +119,33 @@ export default function StandingsTable({ tournament }) {
         </div>
       </div>
 
+      {/* Endplatzierung: KO result first, then the Swiss rank */}
+      {placement.length > 0 && (
+        <section className="card p-4 sm:p-5 mb-6" aria-label="Endplatzierung">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <h3 className="section-title flex items-center gap-2">
+              <Trophy className="w-5 h-5" aria-hidden="true" />
+              Endplatzierung
+            </h3>
+            <button onClick={handleExportPlacement} className="btn btn-secondary px-4">
+              <Download className="w-4 h-4" aria-hidden="true" />
+              <span>Endplatzierung (CSV)</span>
+            </button>
+          </div>
+          <ol className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            {placement.slice(0, 4).map((row) => (
+              <li key={row.team_id} className="flex items-baseline gap-3 rounded-lg bg-raised px-3 py-2">
+                <span className="score text-xl text-ink w-6 text-right">{row.place}.</span>
+                <span className="font-semibold text-ink truncate">{row.team_name}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-3 text-sm text-muted">
+            Platz 1–4 aus Finale und Spiel um Platz 3, danach die Platzierung der Vorrunde. Die vollständige Liste enthält der CSV-Export.
+          </p>
+        </section>
+      )}
+
       {/* Standings Table */}
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
@@ -106,6 +159,7 @@ export default function StandingsTable({ tournament }) {
                 <th className="hidden sm:table-cell px-4 py-3 text-center font-medium whitespace-nowrap">{singles ? 'S - N' : 'S - U - N'}</th>
                 <th className="px-3 sm:px-4 py-3 text-center font-medium text-ink">{singles ? 'Siege' : <><span className="sm:hidden">Punkte</span><span className="hidden sm:inline">Spielpunkte</span></>}</th>
                 <th className="px-3 sm:px-4 py-3 text-center font-medium"><span className="sm:hidden">BHZ</span><span className="hidden sm:inline">Buchholz</span></th>
+                <th className="hidden sm:table-cell px-4 py-3 text-center font-medium">Feinwertung</th>
                 <th className="px-3 sm:px-4 py-3 text-center font-medium">Sätze</th>
               </tr>
             </thead>
@@ -139,6 +193,9 @@ export default function StandingsTable({ tournament }) {
                   <td className="px-3 sm:px-4 py-3 text-center tabular-nums text-ink">
                     {row.buchholz}
                   </td>
+                  <td className="hidden sm:table-cell px-4 py-3 text-center tabular-nums text-muted">
+                    {row.fine_buchholz}
+                  </td>
                   <td className="px-3 sm:px-4 py-3 text-center tabular-nums text-muted whitespace-nowrap">
                     {row.sets_won} : {row.sets_lost}
                     <span className="text-faint ml-1">
@@ -150,7 +207,7 @@ export default function StandingsTable({ tournament }) {
 
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={singles ? 7 : 8} className="p-8 text-center text-muted">
+                  <td colSpan={singles ? 8 : 9} className="p-8 text-center text-muted">
                     {loading ? "Lade Tabelle..." : "Keine Einträge gefunden."}
                   </td>
                 </tr>
@@ -163,8 +220,9 @@ export default function StandingsTable({ tournament }) {
       {/* What Buchholz means */}
       <p className="mt-4 text-sm text-muted max-w-3xl">
         <span className="font-semibold text-ink">Buchholz-Zahl:</span> {singles
-          ? 'Die Summe der Siege aller bisherigen Gegner eines Spielers. Je höher die Buchholz-Zahl, desto stärkere Gegner hatte der Spieler (Feinwertung bei gleich vielen Siegen).'
-          : 'Die Summe der gewonnenen Spielpunkte aller bisherigen Gegner eines Teams. Je höher die Buchholz-Zahl, desto stärkere Gegner hatte die Mannschaft (Feinwertung bei gleicher Punktzahl).'}
+          ? 'Die Summe der Siege aller bisherigen Gegner eines Spielers. Je höher die Buchholz-Zahl, desto stärkere Gegner hatte der Spieler (entscheidet bei gleich vielen Siegen).'
+          : 'Die Summe der gewonnenen Spielpunkte aller bisherigen Gegner eines Teams. Je höher die Buchholz-Zahl, desto stärkere Gegner hatte die Mannschaft (entscheidet bei gleicher Punktzahl).'}
+        {' '}<span className="font-semibold text-ink">Feinwertung:</span> die Summe der Buchholz-Zahlen aller bisherigen Gegner, entscheidet bei gleicher Buchholz-Zahl.
       </p>
 
     </div>

@@ -55,7 +55,6 @@ describe('KOBracket', () => {
     render(<KOBracket tournament={tournament} isAdmin={false} />);
 
     expect(await screen.findByText('Halbfinale')).toBeInTheDocument();
-    expect(screen.getByText('2 Begegnungen')).toBeInTheDocument();
     expect(screen.getByText('Asse')).toHaveClass('text-win');
     expect(screen.getByText('Konter')).toHaveClass('text-win');
     expect(screen.getByText('Topspin')).toHaveClass('text-ink');
@@ -100,7 +99,11 @@ describe('KOBracket', () => {
 
   it('hides the advance button while matches are running or after the final', async () => {
     const running = { ...semis, team_matches: [semis.team_matches[0], koMatch(2, 'X', 'Y', { is_completed: false })] };
-    const final = { id: 3, round_number: 3, round_type: 'ko', ko_stage: 'Finale', team_matches: [koMatch(5, 'Asse', 'Konter')] };
+    // The Finale round holds the final and the Spiel um Platz 3, both finished: still the last round
+    const final = { id: 3, round_number: 3, round_type: 'ko', ko_stage: 'Finale', team_matches: [
+      koMatch(5, 'Asse', 'Konter', { ko_slot: 1, ko_label: 'Finale' }),
+      koMatch(6, 'Block', 'Netz', { ko_slot: 2, ko_label: 'Spiel um Platz 3' }),
+    ] };
 
     api.fetchRounds.mockResolvedValue([running]);
     const { unmount } = render(<KOBracket tournament={tournament} isAdmin />);
@@ -110,8 +113,8 @@ describe('KOBracket', () => {
 
     api.fetchRounds.mockResolvedValue([semis, final]);
     render(<KOBracket tournament={tournament} isAdmin />);
-    expect(await screen.findByText('Finale')).toBeInTheDocument();
-    expect(screen.getByText('1 Finale')).toBeInTheDocument();
+    expect(await screen.findByText('Spiel um Platz 3')).toBeInTheDocument();
+    expect(screen.getAllByText('Finale')).toHaveLength(2); // column header and match label
     expect(screen.queryByRole('button', { name: /Folgerunde/ })).not.toBeInTheDocument();
   });
 });

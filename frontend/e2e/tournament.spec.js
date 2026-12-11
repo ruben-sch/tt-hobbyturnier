@@ -71,14 +71,14 @@ async function expectStandings(driver, ledger, round) {
     expect(actual, `Tabellenzeile ${name} nach Runde ${round}`).toEqual(ledger.expected(name));
   }
 
-  // Sorted by game points, then Buchholz, then set difference.
+  // Sorted by game points, then Buchholz, then Feinwertung, then set difference.
   standings.forEach((row, i) => {
     expect(row.rank).toBe(i + 1);
     if (i === 0) return;
-    const prev = standings[i - 1];
-    const key = (r) => [r.points, r.buchholz, r.setDiff];
-    const [p, c] = [key(prev), key(row)];
-    const ordered = p[0] > c[0] || (p[0] === c[0] && (p[1] > c[1] || (p[1] === c[1] && p[2] >= c[2])));
+    const key = (r) => [r.points, r.buchholz, r.fineBuchholz, r.setDiff];
+    const [p, c] = [key(standings[i - 1]), key(row)];
+    const k = p.findIndex((v, j) => v !== c[j]);
+    const ordered = k === -1 || p[k] > c[k];
     expect(ordered, `Sortierung Platz ${i} vor ${i + 1}`).toBe(true);
   });
   return standings;
@@ -125,11 +125,12 @@ test('17 Teams, 7 Runden Schweizer System und KO Top 8', async ({ page, request 
   const qfWinners = await koStage('Viertelfinale',
     [[seed(1), seed(8)], [seed(4), seed(5)], [seed(2), seed(7)], [seed(3), seed(6)]],
     () => driver.startKo(8));
-  const sfWinners = await koStage('Halbfinale',
-    [[qfWinners[0], qfWinners[1]], [qfWinners[2], qfWinners[3]]],
-    () => driver.advanceKo('Halbfinale'));
+  const sfPairs = [[qfWinners[0], qfWinners[1]], [qfWinners[2], qfWinners[3]]];
+  const sfWinners = await koStage('Halbfinale', sfPairs, () => driver.advanceKo('Halbfinale'));
+  // The Finale round also holds the Spiel um Platz 3 of the semifinal losers.
+  const sfLosers = sfPairs.map(([a, b], i) => (sfWinners[i] === a ? b : a));
   const [champion] = await koStage('Finale',
-    [[sfWinners[0], sfWinners[1]]],
+    [[sfWinners[0], sfWinners[1]], sfLosers],
     () => driver.advanceKo('Finale'));
 
   testInfo.annotations.push({ type: 'Turniersieger', description: champion });

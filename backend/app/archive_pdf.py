@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.match_format import format_of
 from backend.app.models import Round, TeamMatch, Tournament
+from backend.app.placement import final_placement
 from backend.app.swiss_system import calculate_standings
 
 HEADER = FontFace(emphasis="BOLD", fill_color=(226, 232, 240))
@@ -40,7 +41,7 @@ def _champion(rounds: List[Round]) -> Optional[str]:
     final = next((r for r in rounds if r.round_type == "ko" and r.ko_stage == "Finale"), None)
     if not final or not final.team_matches:
         return None
-    match = final.team_matches[0]
+    match = min(final.team_matches, key=lambda m: m.ko_slot or 0)
     if not match.is_completed or match.winner_team_id is None:
         return None
     return _team_name(match, "A" if match.winner_team_id == match.team_a_id else "B")
@@ -66,6 +67,23 @@ class _ArchivePdf(FPDF):
         self.set_font("Helvetica", size=9)
 
 
+def _placement_section(pdf: _ArchivePdf, tournament: Tournament, db: Session) -> None:
+    """The Endplatzierung, only when a KO phase changed the order of the Swiss standings."""
+    if not tournament.ko_enabled:
+        return
+    pdf.heading("Endplatzierung")
+    with pdf.table(
+        col_widths=(12, 120, 58),
+        text_align=("RIGHT", "LEFT", "RIGHT"),
+        headings_style=HEADER,
+        line_height=5.5,
+    ) as table:
+        table.row(["Pl.", "Spieler" if tournament.is_singles else "Mannschaft", "Platz Vorrunde"])
+        for s in final_placement(tournament, db):
+            table.row([_text(v) for v in (s["place"], s["team_name"], s["swiss_rank"])])
+    pdf.ln(4)
+
+
 def _standings_section(pdf: _ArchivePdf, tournament: Tournament, db: Session) -> None:
     pdf.heading("Abschlusstabelle (Schweizer System)")
     standings = calculate_standings(tournament.id, db)
@@ -74,16 +92,16 @@ def _standings_section(pdf: _ArchivePdf, tournament: Tournament, db: Session) ->
         return
     if tournament.is_singles:
         with pdf.table(
-            col_widths=(12, 90, 14, 24, 22, 28),
-            text_align=("RIGHT", "LEFT", "RIGHT", "CENTER", "RIGHT", "CENTER"),
+            col_widths=(12, 74, 14, 24, 20, 20, 26),
+            text_align=("RIGHT", "LEFT", "RIGHT", "CENTER", "RIGHT", "RIGHT", "CENTER"),
             headings_style=HEADER,
             line_height=5.5,
         ) as table:
-            table.row(["Pl.", "Spieler", "Sp.", "S-N", "Buchh.", "Sätze"])
+            table.row(["Pl.", "Spieler", "Sp.", "S-N", "Buchh.", "Feinw.", "Sätze"])
             for s in standings:
                 table.row([_text(v) for v in (
                     s["rank"], s["team_name"], s["matches_played"], f"{s['won_matches']}-{s['lost_matches']}",
-                    f"{s['buchholz']:g}", f"{s['sets_won']}:{s['sets_lost']}",
+                    f"{s['buchholz']:g}", f"{s['fine_buchholz']:g}", f"{s['sets_won']}:{s['sets_lost']}",
                 )])
         return
     with pdf.table(
@@ -127,7 +145,7 @@ def _ko_section(pdf: _ArchivePdf, rounds: List[Round]) -> None:
         for r in ko_rounds:
             for m in sorted(r.team_matches, key=lambda m: m.ko_slot or 0):
                 row = table.row()
-                row.cell(_text(r.ko_stage or ""))
+                row.cell(_text(m.ko_label or r.ko_stage or ""))
                 row.cell(_text(_team_name(m, "A")), style=WINNER if m.winner_team_id == m.team_a_id else None)
                 row.cell(f"{m.score_a}:{m.score_b}" if m.is_completed else "offen")
                 row.cell(_text(_team_name(m, "B")),
@@ -200,6 +218,7 @@ def build_archive_pdf(tournament: Tournament, db: Session, now: Optional[datetim
     ), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(4)
 
+    _placement_section(pdf, tournament, db)
     _standings_section(pdf, tournament, db)
     _ko_section(pdf, rounds)
     _rounds_section(pdf, rounds)

@@ -7,6 +7,7 @@ import { standingsRow } from '../test/fixtures';
 
 vi.mock('../services/api', () => ({
   fetchStandings: vi.fn(),
+  fetchPlacement: vi.fn(),
 }));
 
 const tournament = { id: 7 };
@@ -30,6 +31,42 @@ describe('StandingsTable', () => {
     expect(screen.getByText('(-3)')).toBeInTheDocument();
     expect(screen.getByText('(0)')).toBeInTheDocument();
     expect(screen.queryByText('Bälle')).not.toBeInTheDocument();
+  });
+
+  it('shows the Endplatzierung once the KO phase began', async () => {
+    api.fetchStandings.mockResolvedValue([standingsRow(1, 'Asse'), standingsRow(2, 'Blocker')]);
+    api.fetchPlacement.mockResolvedValue([
+      { ...standingsRow(2, 'Blocker'), place: 1, swiss_rank: 2 },
+      { ...standingsRow(1, 'Asse'), place: 2, swiss_rank: 1 },
+    ]);
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    render(<StandingsTable tournament={{ id: 7, ko_enabled: true }} />);
+
+    const section = await screen.findByRole('region', { name: 'Endplatzierung' });
+    expect(api.fetchPlacement).toHaveBeenCalledWith(7);
+    expect(section).toHaveTextContent('1.Blocker');
+    expect(section).toHaveTextContent('2.Asse');
+
+    await userEvent.click(screen.getByRole('button', { name: /Endplatzierung \(CSV\)/ }));
+    expect(open).toHaveBeenCalledWith('/api/tournaments/7/export/placement-csv', '_blank');
+    open.mockRestore();
+  });
+
+  it('exports the top 4 per class in an Einzelturnier', async () => {
+    api.fetchStandings.mockResolvedValue([standingsRow(1, 'Lena')]);
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    render(<StandingsTable tournament={{ id: 7, is_singles: true }} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Top 4 je Klasse' }));
+    expect(open).toHaveBeenCalledWith('/api/tournaments/7/export/class-placement-csv', '_blank');
+    open.mockRestore();
+  });
+
+  it('skips the Endplatzierung before the KO phase', async () => {
+    api.fetchStandings.mockResolvedValue([standingsRow(1, 'Asse')]);
+    render(<StandingsTable tournament={tournament} />);
+    await screen.findByText('Asse');
+    expect(api.fetchPlacement).not.toHaveBeenCalled();
+    expect(screen.queryByRole('region', { name: 'Endplatzierung' })).not.toBeInTheDocument();
   });
 
   it('ignores a late answer for the previously selected tournament', async () => {
@@ -129,13 +166,13 @@ describe('StandingsTable', () => {
     api.fetchStandings.mockResolvedValue([standingsRow(1, 'Asse')]);
     const { unmount } = render(<StandingsTable tournament={tournament} />);
     expect(await screen.findByText('Asse Eins & Asse Zwei')).toBeInTheDocument();
-    expect(screen.getAllByRole('columnheader')).toHaveLength(8);
+    expect(screen.getAllByRole('columnheader')).toHaveLength(9); // incl. Feinwertung
     unmount();
 
     render(<StandingsTable tournament={{ id: 7, is_singles: true }} />);
     await screen.findByText('Asse');
     expect(screen.queryByText('Asse Eins & Asse Zwei')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('columnheader')).toHaveLength(7);
+    expect(screen.getAllByRole('columnheader')).toHaveLength(8);
   });
 
   it('highlights the podium, places 1 to 3', async () => {

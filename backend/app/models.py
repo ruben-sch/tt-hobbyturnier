@@ -27,6 +27,9 @@ class Tournament(Base):
     best_of_sets = Column(Integer, default=5)     # 3 or 5
     # Einzelturnier: a "team" is one player and a match is a single game. Chosen at creation, not changed later.
     is_singles = Column(Boolean, nullable=False, default=False, server_default=false())
+    # Altersklassen for the export of the top places per class, one "Name: Jahrgang von-bis" per
+    # line (see player_classes); None: grouped by Geschlecht only.
+    age_classes = Column(Text, nullable=True)
     # Older databases still hold table_count, tables_per_match, admin_pin, current_round_number and
     # ko_enabled columns; they are unused (the last two are derived from the rounds below).
 
@@ -59,6 +62,9 @@ class Team(Base):
     name = Column(String(100), nullable=False)
     player1_name = Column(String(100), nullable=False)
     player2_name = Column(String(100), nullable=False)  # "" in an Einzelturnier
+    # Einzelturnier, optional: for the export per Altersklasse/Geschlecht (player_classes)
+    birth_date = Column(String(10), nullable=True)  # ISO YYYY-MM-DD
+    gender = Column(String(1), nullable=True)       # "m", "w" or "d"
     is_active = Column(Boolean, default=True)  # False once deleted; kept for past matches
 
     tournament = relationship("Tournament", back_populates="teams")
@@ -93,6 +99,11 @@ class Round(Base):
     @is_completed.setter
     def is_completed(self, value: bool) -> None:
         self.is_active = not value
+
+
+# The Finale round holds the final (slot 1) and the Spiel um Platz 3 of the semifinal losers (slot 2).
+FINAL_STAGE = "Finale"
+THIRD_PLACE_SLOT = 2
 
 
 class TeamMatch(Base):
@@ -133,6 +144,18 @@ class TeamMatch(Base):
     @property
     def is_bye(self) -> bool:
         return self.team_b_id is None
+
+    @property
+    def is_third_place(self) -> bool:
+        """The Spiel um Platz 3: slot 2 of the Finale round (see progression.advance_ko)."""
+        return self.round is not None and self.round.ko_stage == FINAL_STAGE and self.ko_slot == THIRD_PLACE_SLOT
+
+    @property
+    def ko_label(self) -> Optional[str]:
+        """What a KO match is called on screens: "Finale", "Spiel um Platz 3" or None (other stages)."""
+        if self.round is None or self.round.ko_stage != FINAL_STAGE:
+            return None
+        return "Spiel um Platz 3" if self.is_third_place else "Finale"
 
 
 class IndividualGame(Base):
