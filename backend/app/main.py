@@ -23,6 +23,7 @@ from backend.app.routers import (
     teams,
     tournaments,
 )
+from backend.app.version import build_info
 from backend.app.websocket_hub import ws_manager
 
 # Create tables
@@ -52,7 +53,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title="TT-Turnier Live-Manager API",
     description="Backend API für Tischtennis-Turniere nach Schweizer System mit 2er-Teams",
-    version="1.0.0",
+    version=build_info()["version"],
     lifespan=lifespan,
 )
 

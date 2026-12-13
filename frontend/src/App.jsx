@@ -10,6 +10,7 @@ import PrintableSheets from './components/PrintableSheets';
 import Certificates from './components/Certificates';
 import AdminPinPrompt from './components/AdminPinPrompt';
 import TournamentOverview from './components/TournamentOverview';
+import VersionFooter from './components/VersionFooter';
 import { fetchTournaments, getAdminPin, subscribeAdminPin, verifyAdminPin, setAdminPin } from './services/api';
 import { useWebSocket } from './hooks/useWebSocket';
 import { LiveEventsContext, TOURNAMENT_EVENTS, createLiveEvents } from './hooks/useLiveEvents';
@@ -161,6 +162,8 @@ export default function App() {
           <Certificates tournament={tournament} onBack={() => setCurrentTab('standings')} />
         )}
       </main>
+      {/* The monitor is a TV in the hall: no footer there */}
+      {currentTab !== 'monitor' && <VersionFooter />}
     </div>
     </LiveEventsContext.Provider>
   );
