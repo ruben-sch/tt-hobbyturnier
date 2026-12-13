@@ -181,6 +181,30 @@ test('Vereinsturnier Minis: Sheet-Import, Nachmeldung, Abmeldung, Top 4 mit Spie
       expect(rows.find((r) => r[2] === LATE.name).slice(3, 5)).toEqual(['20.08.2016', 'm']);
       driver.expectNoProblems();
     });
+
+    await test.step('Urkunden: Platz 1–4 je Klasse, ein A4-Blatt pro Urkunde', async () => {
+      const csv = (await (await request.get(`/api/tournaments/${tournament.id}/export/class-placement-csv`)).text())
+        .replace(/^\uFEFF/, '').trim().split(/\r?\n/).slice(1).map((line) => line.split(';'));
+
+      await driver.goto('Tabelle');
+      await page.getByRole('button', { name: 'Urkunden drucken' }).click();
+      const sheets = page.getByTestId('certificate-sheet');
+      await expect(sheets).toHaveCount(csv.length);
+      const [klasse, place, name] = csv[0];
+      await expect(sheets.first().locator('.urk-field')).toHaveText([
+        `${tournament.name} · ${klasse}`, name, `${place}. Platz`, /^\d{1,2}\. \S+ \d{4}$/,
+      ]);
+      // 210 x 297 mm at 96 dpi
+      const box = await sheets.first().boundingBox();
+      expect(Math.round(box.width)).toBe(794);
+      expect(Math.round(box.height)).toBe(1123);
+      await driver.screenshot('vereinsturnier-urkunden');
+
+      await page.getByRole('checkbox', { name: /Alle Teilnehmer/ }).check();
+      await expect(sheets).toHaveCount(10);
+      await expect(page.getByRole('button', { name: '10 Urkunden drucken' })).toBeEnabled();
+      driver.expectNoProblems();
+    });
   });
 
 // Plays every open match of the running round in "Ergebniseingabe" with random set counts

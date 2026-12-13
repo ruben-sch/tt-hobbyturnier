@@ -180,6 +180,13 @@ export async function fetchPlacement(tournamentId) {
   return res.json();
 }
 
+// Who gets a certificate (Urkunde) for which place: { final, split, certificates }.
+export async function fetchCertificates(tournamentId) {
+  const res = await fetch(`${API_BASE}/tournaments/${tournamentId}/certificates`);
+  if (!res.ok) throw new Error("Fehler beim Laden der Urkunden");
+  return res.json();
+}
+
 export async function fetchMatch(matchId) {
   const res = await fetch(`${API_BASE}/matches/${matchId}`);
   if (!res.ok) throw new Error("Fehler beim Laden des Spiels");

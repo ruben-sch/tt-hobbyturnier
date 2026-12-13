@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from backend.app import progression
 from backend.app.archive_pdf import build_archive_pdf
 from backend.app.auth import require_admin
+from backend.app.certificates import certificates
 from backend.app.database import get_db
 from backend.app.match_format import format_of
 from backend.app.models import Team, Tournament
@@ -17,6 +18,7 @@ from backend.app.participant_import import read_registrations
 from backend.app.placement import final_placement
 from backend.app.player_classes import parse_age_classes, top_per_class
 from backend.app.schemas import (
+    CertificatesResponse,
     ClassPlacementRow,
     PlacementRow,
     StandingsRow,
@@ -125,6 +127,13 @@ def get_standings(tournament_id: int, db: Session = Depends(get_db)):
 @router.get("/{tournament_id}/placement", response_model=List[PlacementRow])
 def get_placement(tournament_id: int, db: Session = Depends(get_db)):
     return final_placement(_get(tournament_id, db), db)
+
+
+@router.get("/{tournament_id}/certificates", response_model=CertificatesResponse)
+def get_certificates(tournament_id: int, db: Session = Depends(get_db)):
+    """Who gets a certificate for which place, split by Altersklasse/Geschlecht if the tournament has classes."""
+    tournament = _get(tournament_id, db)
+    return certificates(tournament, final_placement(tournament, db))
 
 
 @router.post("/{tournament_id}/teams/csv", dependencies=[Depends(require_admin)])
