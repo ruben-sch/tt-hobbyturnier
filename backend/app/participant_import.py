@@ -14,9 +14,15 @@ from typing import Dict, List, Optional
 # A first cell like these marks a header row of the fixed layout
 FIXED_HEADER_CELLS = {"team", "mannschaft", "teamname", "spieler", "name", "teilnehmer"}
 
+# Columns about someone else than the player, e.g. "Name der/des Erziehungsberechtigten" in the
+# mini registration form: never the player's name
+NOT_THE_PLAYER = ("erziehungsberechtigt", "sorgeberechtigt", "eltern", "mutter", "vater", "ansprechp", "kontakt")
+
 
 def _column_kind(header: str) -> Optional[str]:
     h = header.strip().lower()
+    if any(word in h for word in NOT_THE_PLAYER):
+        return None
     if "geburt" in h:
         return "birth_date"
     if "geschlecht" in h:
@@ -68,9 +74,8 @@ def read_registrations(text: str) -> List[Dict[str, str]]:
 
     result = []
     for r in rows[1:]:
-        name = _cell(r, columns.get("name"))
-        if not name:
-            name = " ".join(p for p in (_cell(r, columns.get("first_name")), _cell(r, columns.get("last_name"))) if p)
+        parts = [_name_part(_cell(r, columns.get(k))) for k in ("first_name", "last_name")]
+        name = " ".join(p for p in parts if p) or _cell(r, columns.get("name"))
         result.append({
             "name": name,
             "player1": _cell(r, columns.get("player1")),
@@ -79,6 +84,12 @@ def read_registrations(text: str) -> List[Dict[str, str]]:
             "gender": _cell(r, columns.get("gender")),
         })
     return result
+
+
+def _name_part(value: str) -> str:
+    """A first or last name as typed into a form: single spaces, "jona" capitalized to "Jona"."""
+    value = " ".join(value.split())
+    return value.title() if value.islower() else value
 
 
 def _cell(row: List[str], index: Optional[int]) -> str:
