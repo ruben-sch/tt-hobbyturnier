@@ -48,6 +48,7 @@ export default function Navbar({
     ...(tournament?.ko_enabled ? [{ id: 'bracket', label: 'KO-Baum' }] : []),
     { id: 'admin', label: 'Turnierleitung' },
     { id: 'print', label: 'Spielzettel' },
+    { id: 'urkunden', label: 'Urkunden' },
   ];
 
   // On a phone the tab row scrolls sideways: keep the current tab in view.

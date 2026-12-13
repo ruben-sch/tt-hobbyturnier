@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
-import { ArrowLeft, Printer, Upload } from 'lucide-react';
+import { ArrowLeft, Plus, Printer, Trash2, Upload } from 'lucide-react';
 import { fetchCertificates } from '../services/api';
 import { useLiveEvent, MATCH_EVENTS, TEAM_EVENTS } from '../hooks/useLiveEvents';
 import { useLatestLoad } from '../hooks/useLatestLoad';
@@ -101,6 +101,8 @@ export default function Certificates({ tournament, onBack }) {
   const [edits, setEdits] = useState({});       // key -> { field: text }
   const [unchecked, setUnchecked] = useState({}); // key -> true when deselected
   const [csvRows, setCsvRows] = useState(null);
+  const [manualKeys, setManualKeys] = useState([]); // individual certificates typed in by hand
+  const nextManual = useRef(1);
   const [probe, setProbe] = useState(false);
   const [ghost, setGhost] = useState(true);
   const [placeColor, setPlaceColor] = useState('#1b1b1b');
@@ -130,6 +132,7 @@ export default function Certificates({ tournament, onBack }) {
     setEdits({});
     setUnchecked({});
     setCsvRows(null);
+    setManualKeys([]);
   }, [tournament?.id, tournament?.name]);
 
   useLiveEvent([...MATCH_EVENTS, ...TEAM_EVENTS], load);
@@ -144,17 +147,27 @@ export default function Certificates({ tournament, onBack }) {
       : (data?.certificates || [])
         .filter((c) => everyone || c.preselected)
         .map((c) => ({ key: c.key, texts: certificateTexts(c, defaults) }));
-    return base.map((r) => ({
+    const manual = manualKeys.map((key) => ({
+      key, manual: true, texts: { turnier: tournamentName, name: '', platz: '', datum: date },
+    }));
+    return [...base, ...manual].map((r) => ({
       ...r,
       texts: { ...r.texts, ...edits[r.key] },
       selected: !unchecked[r.key],
     }));
-  }, [csvRows, data, everyone, tournamentName, date, participationFromFive, edits, unchecked]);
+  }, [csvRows, manualKeys, data, everyone, tournamentName, date, participationFromFive, edits, unchecked]);
 
   const printed = rows.filter((r) => r.selected);
 
   const editText = (key, field, value) =>
     setEdits((prev) => ({ ...prev, [key]: { ...prev[key], [field]: value } }));
+
+  const addManual = () => {
+    setManualKeys((prev) => [...prev, `manual-${nextManual.current}`]);
+    nextManual.current += 1;
+  };
+
+  const removeManual = (key) => setManualKeys((prev) => prev.filter((k) => k !== key));
 
   const changeOffset = (axis, value) => {
     const next = { ...offset, [axis]: Number(value) || 0 };
@@ -310,6 +323,7 @@ export default function Certificates({ tournament, onBack }) {
                 <tr>
                   <th className="px-3 py-3 w-10 font-medium"><span className="sr-only">Drucken</span></th>
                   {FIELDS.map(([key, label]) => <th key={key} className="px-2 py-3 font-medium">{label}</th>)}
+                  <th className="px-2 py-3 w-12"><span className="sr-only">Entfernen</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -333,13 +347,32 @@ export default function Certificates({ tournament, onBack }) {
                         />
                       </td>
                     ))}
+                    <td className="px-2 py-2">
+                      {r.manual && (
+                        <button
+                          type="button"
+                          onClick={() => removeManual(r.key)}
+                          className="btn btn-ghost btn-sm px-2"
+                          aria-label={`Urkunde ${r.texts.name || 'ohne Namen'} entfernen`}
+                        >
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
                 {rows.length === 0 && (
-                  <tr><td colSpan={5} className="px-4 py-6 text-center text-muted">Keine Urkunden.</td></tr>
+                  <tr><td colSpan={6} className="px-4 py-6 text-center text-muted">Keine Urkunden.</td></tr>
                 )}
               </tbody>
             </table>
+          </div>
+          <div className="border-t border-line p-3">
+            <button type="button" onClick={addManual} className="btn btn-secondary btn-sm">
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>Urkunde hinzufügen</span>
+            </button>
+            <span className="ml-3 text-sm text-muted">Freie Urkunde, z. B. für einen Sonderpreis: alle Texte selbst eintragen.</span>
           </div>
         </section>
       </div>

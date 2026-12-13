@@ -136,6 +136,26 @@ describe('Certificates', () => {
     expect(sheets()).toHaveLength(3);
   });
 
+  it('adds individual certificates by hand, also before the placement is decided', async () => {
+    const user = userEvent.setup();
+    api.fetchCertificates.mockResolvedValue({ final: false, split: false, certificates: [] });
+    render(<Certificates tournament={{ id: 4, name: 'Hobbyturnier' }} />);
+    await screen.findByRole('status');
+
+    await user.click(screen.getByRole('button', { name: 'Urkunde hinzufügen' }));
+    await user.click(screen.getByRole('button', { name: 'Urkunde hinzufügen' }));
+    expect(sheets()).toHaveLength(2);
+    expect(sheetTexts(sheets()[0])[0]).toBe('Hobbyturnier');
+
+    await user.type(screen.getAllByRole('textbox', { name: 'Name:' })[0], 'Jana Fair');
+    await user.type(screen.getByRole('textbox', { name: 'Platz: Jana Fair' }), 'Fairnesspreis');
+    expect(sheetTexts(sheets()[0]).slice(1, 3)).toEqual(['Jana Fair', 'Fairnesspreis']);
+
+    await user.click(screen.getByRole('button', { name: 'Urkunde ohne Namen entfernen' }));
+    expect(sheets()).toHaveLength(1);
+    expect(screen.getByRole('button', { name: '1 Urkunde drucken' })).toBeEnabled();
+  });
+
   it('changes the place color and goes back', async () => {
     const onBack = vi.fn();
     render(<Certificates tournament={tournament} onBack={onBack} />);

@@ -156,7 +156,7 @@ export default function App() {
         {currentTab === 'print' && (
           <PrintableSheets tournament={tournament} />
         )}
-        {/* Opened from the Tabelle once the Endplatzierung is decided; not in the navigation */}
+        {/* Also opened from the Tabelle once the Endplatzierung is decided */}
         {currentTab === 'urkunden' && (
           <Certificates tournament={tournament} onBack={() => setCurrentTab('standings')} />
         )}
