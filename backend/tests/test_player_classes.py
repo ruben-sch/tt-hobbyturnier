@@ -1,5 +1,6 @@
 """Altersklassen/Geschlecht, the registration import and the top 4 per class (Vereinsturniere 2027)."""
 import io
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -13,6 +14,11 @@ from backend.app.player_classes import (
     parse_age_classes,
     top_per_class,
 )
+
+# The real mini registration form download (Dec 2026), names and contact data replaced: separate
+# Vorname/Nachname columns plus a guardian name column, trailing spaces, lower case, quoted cells
+# with commas, Junge/Mädchen, TT.MM.JJJJ, CRLF, no newline at the end
+MINI_SHEET = (Path(__file__).parent / "fixtures" / "mini_anmeldungen_2027.csv").read_text(encoding="utf-8")
 
 MINI_CLASSES = "AK I: 2014-2015\nAK II: 2016-2017\nAK III: 2018-"
 
@@ -90,6 +96,22 @@ def test_read_a_google_forms_sheet():
     ]
 
 
+def test_read_the_mini_registration_form():
+    assert [(r["name"], r["birth_date"], r["gender"]) for r in read_registrations(MINI_SHEET)] == [
+        ("Arne Kramer", "18.09.2018", "Junge"),
+        ("Daniel Weber", "10.04.2018", "Junge"),
+        ("Jonas Weber", "27.04.2020", "Junge"),
+        ("Mila Brandt", "04.07.2018", "Mädchen"),
+    ]  # not the guardians' names ("max" twice would have skipped a child as already registered)
+
+
+def test_a_name_column_counts_only_without_first_and_last_name():
+    text = "Name der Eltern;Vorname;Nachname\nEva Roth;tim;  roth  \n"
+    assert read_registrations(text)[0]["name"] == "Tim Roth"
+    assert read_registrations("Name;Kontakt\nLea Berg;0170\n")[0]["name"] == "Lea Berg"
+    assert read_registrations("Vorname;Nachname\nAnna-Lena;van Dyk\n")[0]["name"] == "Anna-Lena van Dyk"
+
+
 def test_read_fixed_layouts():
     assert [r["name"] for r in read_registrations("Name\nAnna\nBernd")] == ["Anna", "Bernd"]
     teams = read_registrations("Teamname;Spieler1;Spieler2\nAsse;A;B")
@@ -130,6 +152,18 @@ def test_import_sheet_twice_skips_known_players_and_reports_bad_cells(client):
     players = {p["name"]: p for p in client.get(f"/api/tournaments/{t_id}/teams").json()}
     assert (players["Lena Maier"]["birth_date"], players["Lena Maier"]["gender"]) == ("2016-03-24", "w")
     assert players["Tim Roth"]["birth_date"] is None
+
+
+def test_import_the_mini_registration_form(client):
+    t_id = singles(client, age_classes=MINI_CLASSES)
+    res = client.post(f"/api/tournaments/{t_id}/teams/csv", files={
+        "file": ("Anmeldungen.csv", io.BytesIO(MINI_SHEET.encode("utf-8-sig")), "text/csv")}).json()
+    assert res["teams"] == ["Arne Kramer", "Daniel Weber", "Jonas Weber", "Mila Brandt"]
+    assert (res["skipped"], res["warnings"]) == ([], [])
+
+    players = {p["name"]: (p["birth_date"], p["gender"]) for p in client.get(f"/api/tournaments/{t_id}/teams").json()}
+    assert players == {"Arne Kramer": ("2018-09-18", "m"), "Daniel Weber": ("2018-04-10", "m"),
+                       "Jonas Weber": ("2020-04-27", "m"), "Mila Brandt": ("2018-07-04", "w")}
 
 
 def test_late_registration_by_hand_with_birth_date_and_gender(client):
