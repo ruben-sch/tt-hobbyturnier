@@ -42,6 +42,16 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # git describe needs the tags
+      # Release: the tag (1.8.0). Staging: commits since the last release (1.8.0-3-gabc1234).
+      - id: version
+        run: |
+          prefix=tt-hobbyturnier-v
+          described=${RELEASE_TAG:-$(git describe --tags --match "$prefix*" 2>/dev/null || echo dev-g$(git rev-parse --short HEAD))}
+          echo "app_version=${described#"$prefix"}" >> "$GITHUB_OUTPUT"
+          echo "git_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          echo "build_time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
@@ -58,6 +68,8 @@ jobs:
             type=semver,pattern={{version}},value=${{ env.RELEASE_TAG }},enable=${{ env.RELEASE_TAG != '' }}
             type=raw,value=latest,enable=${{ env.IS_RELEASE == 'true' }}
             type=raw,value=staging,enable=${{ env.IS_RELEASE != 'true' }}
+          labels: |
+            org.opencontainers.image.version=${{ steps.version.outputs.app_version }}
       - uses: docker/build-push-action@v7
         with:
           context: .
@@ -65,6 +77,10 @@ jobs:
           platforms: linux/amd64,linux/arm64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            APP_VERSION=${{ steps.version.outputs.app_version }}
+            GIT_SHA=${{ steps.version.outputs.git_sha }}
+            BUILD_TIME=${{ steps.version.outputs.build_time }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
