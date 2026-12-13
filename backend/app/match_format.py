@@ -38,6 +38,10 @@ class MatchFormat(ABC):
         birth_date and gender only count in an Einzelturnier (see player_classes)."""
 
     @abstractmethod
+    def certificate_names(self, s: Dict) -> List[str]:
+        """Who gets a certificate (Urkunde) for a placement row: each player of a team."""
+
+    @abstractmethod
     def game_label(self, game) -> str:
         """How the game is called on screens, the archive and in MCP answers."""
 
@@ -95,6 +99,9 @@ class TeamFormat(MatchFormat):
             raise ValueError("Bitte Teamnamen und beide Spieler angeben.")
         return Team(tournament_id=tournament_id, name=name, player1_name=player1, player2_name=player2)
 
+    def certificate_names(self, s):
+        return [s["player1"], s["player2"]]
+
     def game_label(self, game):
         return "Doppel" if game.is_doubles else f"Einzel {game.game_order}"
 
@@ -137,6 +144,9 @@ class SinglesFormat(MatchFormat):
             raise ValueError("Bitte den Namen des Spielers angeben.")
         return Team(tournament_id=tournament_id, name=name, player1_name=name, player2_name="",
                     birth_date=normalize_birth_date(birth_date), gender=normalize_gender(gender))
+
+    def certificate_names(self, s):
+        return [s["team_name"]]
 
     def game_label(self, game):
         return "Spiel"

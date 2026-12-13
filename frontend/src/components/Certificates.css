@@ -1,0 +1,75 @@
+/* Urkunden: A4 sheets in mm, geometry taken 1:1 from the reference urkunde.html (handover
+   "Urkundendruck"). The field boxes are binding: the text stands on the box's bottom edge,
+   1-2 mm above the preprinted lines. Fonts are bundled (offline) under their own family
+   names, so they don't mix with the app's Barlow Condensed from @fontsource. */
+@font-face { font-family: "Urkunde Barlow"; font-style: normal; font-weight: 500; src: url("../assets/urkunde/barlow-500.woff2") format("woff2"); }
+@font-face { font-family: "Urkunde Barlow"; font-style: normal; font-weight: 600; src: url("../assets/urkunde/barlow-600.woff2") format("woff2"); }
+@font-face { font-family: "Urkunde Barlow"; font-style: normal; font-weight: 700; src: url("../assets/urkunde/barlow-700.woff2") format("woff2"); }
+@font-face { font-family: "Urkunde Barlow Condensed"; font-style: normal; font-weight: 600; src: url("../assets/urkunde/barlow-condensed-600.woff2") format("woff2"); }
+@font-face { font-family: "Urkunde Barlow Condensed"; font-style: normal; font-weight: 700; src: url("../assets/urkunde/barlow-condensed-700.woff2") format("woff2"); }
+@font-face { font-family: "Urkunde Barlow Condensed"; font-style: italic; font-weight: 800; src: url("../assets/urkunde/barlow-condensed-800-italic.woff2") format("woff2"); }
+
+.urk-pages {
+  --urk-ink: #1b1b1b;
+  --urk-green: #1fa84f;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  font-family: "Urkunde Barlow", "Segoe UI", Arial, sans-serif;
+  color: var(--urk-ink);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.urk-pages * { box-sizing: border-box; }
+
+.urk-sheet {
+  position: relative;
+  flex: none;
+  width: 210mm;
+  height: 297mm;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+}
+.urk-layer { position: absolute; inset: 0; }
+.urk-abs { position: absolute; }
+
+/* Vordruck (only on screen as a ghost, and in the Probedruck) */
+.urk-hair { left: 10mm; top: 10mm; width: 190mm; height: 277mm; border: .3mm solid #cfcfcf; }
+.urk-logo { left: 28mm; top: 22mm; width: 24mm; height: 24mm; max-width: none; }
+.urk-over { left: 28mm; top: 58mm; font: 600 13pt "Urkunde Barlow Condensed", sans-serif; letter-spacing: 2.2mm; color: var(--urk-green); }
+.urk-title { left: 26mm; top: 62mm; font: italic 800 92pt/1 "Urkunde Barlow Condensed", sans-serif; letter-spacing: .5mm; color: var(--urk-ink); }
+.urk-label { left: 28mm; font: 600 10.5pt "Urkunde Barlow Condensed", sans-serif; letter-spacing: 1.6mm; color: #7a7a7a; text-transform: uppercase; }
+.urk-rule { height: 0; border-top: .3mm solid #d4d4d4; }
+.urk-accent { left: 22mm; width: 1.6mm; background: var(--urk-green); }
+.urk-caption { font: 600 9pt "Urkunde Barlow Condensed", sans-serif; letter-spacing: 1.4mm; color: #7a7a7a; text-transform: uppercase; }
+.urk-footer { left: 28mm; width: 154mm; text-align: right; top: 270mm; font: 600 9.5pt "Urkunde Barlow Condensed", sans-serif; letter-spacing: 1.2mm; color: #555; text-transform: uppercase; }
+.urk-deco { overflow: visible; left: 0; top: 0; width: 210mm; height: 297mm; }
+
+/* Eindruck: the four texts, left-aligned from 28 mm, standing on the box's bottom edge */
+.urk-field {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  white-space: nowrap;
+  overflow: visible;
+  line-height: 1.05;
+  text-align: left;
+  color: var(--urk-ink);
+}
+.urk-f-turnier { left: 28mm; width: 154mm; top: 109mm; height: 13mm; font-weight: 600; font-size: 22pt; }
+.urk-f-name { left: 28mm; width: 154mm; top: 137mm; height: 20mm; font-weight: 700; font-size: 40pt; letter-spacing: -.2mm; }
+.urk-f-platz { left: 28mm; width: 154mm; top: 169mm; height: 28mm; font: italic 800 60pt "Urkunde Barlow Condensed", sans-serif; color: var(--urk-place-color, #1b1b1b); }
+.urk-f-datum { left: 28mm; width: 62mm; top: 241mm; height: 10mm; font-weight: 600; font-size: 15pt; }
+
+/* Eindruck never prints the Vordruck; the screen may show it faintly */
+.urk-pages.mode-eindruck .urk-pre { visibility: hidden; }
+.urk-pages.mode-eindruck.ghost .urk-pre { visibility: visible; opacity: .18; }
+
+@media print {
+  .urk-pages { display: block; gap: 0; }
+  .urk-sheet { box-shadow: none; break-after: page; page-break-after: always; }
+  .urk-sheet:last-child { break-after: auto; page-break-after: auto; }
+  .urk-pages.mode-eindruck.ghost .urk-pre { visibility: hidden; }
+}

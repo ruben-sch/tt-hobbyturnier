@@ -27,7 +27,22 @@ const { stub } = vi.hoisted(() => ({
 }));
 vi.mock('./components/HallenMonitor', () => stub('HallenMonitor'));
 vi.mock('./components/TableScorer', () => stub('TableScorer'));
-vi.mock('./components/StandingsTable', () => stub('StandingsTable'));
+vi.mock('./components/StandingsTable', () => ({
+  default: ({ tournament, onPrintCertificates }) => (
+    <div>
+      {`StandingsTable: ${tournament?.name ?? '-'}`}
+      <button type="button" onClick={onPrintCertificates}>Urkunden drucken</button>
+    </div>
+  ),
+}));
+vi.mock('./components/Certificates', () => ({
+  default: ({ tournament, onBack }) => (
+    <div>
+      {`Certificates: ${tournament?.name ?? '-'}`}
+      <button type="button" onClick={onBack}>Zur Tabelle</button>
+    </div>
+  ),
+}));
 vi.mock('./components/KOBracket', () => stub('KOBracket'));
 vi.mock('./components/RoundHistory', () => stub('RoundHistory'));
 vi.mock('./components/AdminDashboard', () => stub('AdminDashboard'));
@@ -94,6 +109,21 @@ describe('App', () => {
     for (const [label, view] of tabs) {
       await user.click(screen.getByRole('button', { name: label }));
       expect(screen.getByText(`${view}: Sommerturnier`)).toBeInTheDocument();
+    }
+  });
+
+  it('opens the Urkunden from the Tabelle and goes back', async () => {
+    const user = userEvent.setup();
+    window.history.pushState({}, '', '/?tab=standings');
+    try {
+      render(<App />);
+      await user.click(await screen.findByRole('button', { name: 'Urkunden drucken' }));
+      expect(screen.getByText('Certificates: Sommerturnier')).toBeInTheDocument();
+      expect(window.location.search).toContain('tab=urkunden');
+      await user.click(screen.getByRole('button', { name: 'Zur Tabelle' }));
+      expect(screen.getByText('StandingsTable: Sommerturnier')).toBeInTheDocument();
+    } finally {
+      window.history.pushState({}, '', '/');
     }
   });
 

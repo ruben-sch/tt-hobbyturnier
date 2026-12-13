@@ -143,3 +143,19 @@ class ClassPlacementRow(PlacementRow):
     class_place: int
     birth_date: Optional[str] = None
     gender: Optional[str] = None
+
+
+class CertificateRow(BaseModel):
+    key: str                      # stable per player: "<team_id>-<player index>"
+    team_id: int
+    name: str
+    group: Optional[str] = None   # Altersklasse/Geschlecht, e.g. "AK I weiblich"; None without classes
+    place: int                    # place within the group (or the tournament)
+    overall_place: int
+    preselected: bool             # places 1-4
+
+
+class CertificatesResponse(BaseModel):
+    final: bool   # the final placement is decided (certificates.placement_is_final)
+    split: bool   # split by Altersklasse/Geschlecht
+    certificates: List[CertificateRow]

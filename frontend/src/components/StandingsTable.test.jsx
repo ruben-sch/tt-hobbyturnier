@@ -8,6 +8,7 @@ import { standingsRow } from '../test/fixtures';
 vi.mock('../services/api', () => ({
   fetchStandings: vi.fn(),
   fetchPlacement: vi.fn(),
+  fetchCertificates: vi.fn(),
 }));
 
 const tournament = { id: 7 };
@@ -50,6 +51,33 @@ describe('StandingsTable', () => {
     await userEvent.click(screen.getByRole('button', { name: /Endplatzierung \(CSV\)/ }));
     expect(open).toHaveBeenCalledWith('/api/tournaments/7/export/placement-csv', '_blank');
     open.mockRestore();
+  });
+
+  it('offers the Urkunden once the Endplatzierung is decided', async () => {
+    api.fetchStandings.mockResolvedValue([standingsRow(1, 'Asse')]);
+    api.fetchPlacement.mockResolvedValue([{ ...standingsRow(1, 'Asse'), place: 1, swiss_rank: 1 }]);
+    api.fetchCertificates.mockResolvedValue({ final: true, split: false, certificates: [] });
+    const onPrint = vi.fn();
+    render(<StandingsTable tournament={{ id: 7, ko_enabled: true, is_active: true }} onPrintCertificates={onPrint} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Urkunden drucken' }));
+    expect(api.fetchCertificates).toHaveBeenCalledWith(7);
+    expect(onPrint).toHaveBeenCalled();
+  });
+
+  it('offers no Urkunden while the placement is open or the tournament still runs without KO', async () => {
+    api.fetchStandings.mockResolvedValue([standingsRow(1, 'Asse')]);
+    api.fetchCertificates.mockResolvedValue({ final: false, split: false, certificates: [] });
+    const { unmount } = render(<StandingsTable tournament={{ id: 7, is_active: false }} onPrintCertificates={vi.fn()} />);
+    await screen.findByText('Asse');
+    expect(api.fetchCertificates).toHaveBeenCalledWith(7);
+    expect(screen.queryByRole('button', { name: 'Urkunden drucken' })).not.toBeInTheDocument();
+    unmount();
+
+    api.fetchCertificates.mockClear();
+    render(<StandingsTable tournament={{ id: 8, is_active: true }} onPrintCertificates={vi.fn()} />);
+    await screen.findByText('Asse');
+    expect(api.fetchCertificates).not.toHaveBeenCalled();
   });
 
   it('exports the top 4 per class in an Einzelturnier', async () => {

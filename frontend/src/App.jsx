@@ -7,13 +7,14 @@ import KOBracket from './components/KOBracket';
 import RoundHistory from './components/RoundHistory';
 import AdminDashboard from './components/AdminDashboard';
 import PrintableSheets from './components/PrintableSheets';
+import Certificates from './components/Certificates';
 import AdminPinPrompt from './components/AdminPinPrompt';
 import TournamentOverview from './components/TournamentOverview';
 import { fetchTournaments, getAdminPin, subscribeAdminPin, verifyAdminPin, setAdminPin } from './services/api';
 import { useWebSocket } from './hooks/useWebSocket';
 import { LiveEventsContext, TOURNAMENT_EVENTS, createLiveEvents } from './hooks/useLiveEvents';
 
-const TABS = ['start', 'monitor', 'scorer', 'standings', 'history', 'bracket', 'admin', 'print'];
+const TABS = ['start', 'monitor', 'scorer', 'standings', 'history', 'bracket', 'admin', 'print', 'urkunden'];
 
 // Tab and tournament live in the URL (?tab=…&turnier=…), so a reload or a link
 // keeps them. The monitor QR code links to ?tab=start (see useAppBaseUrl).
@@ -131,7 +132,7 @@ export default function App() {
           <TableScorer tournaments={running} />
         )}
         {currentTab === 'standings' && (
-          <StandingsTable tournament={tournament} />
+          <StandingsTable tournament={tournament} onPrintCertificates={() => setCurrentTab('urkunden')} />
         )}
         {currentTab === 'history' && (
           <RoundHistory tournament={tournament} />
@@ -154,6 +155,10 @@ export default function App() {
         )}
         {currentTab === 'print' && (
           <PrintableSheets tournament={tournament} />
+        )}
+        {/* Opened from the Tabelle once the Endplatzierung is decided; not in the navigation */}
+        {currentTab === 'urkunden' && (
+          <Certificates tournament={tournament} onBack={() => setCurrentTab('standings')} />
         )}
       </main>
     </div>

@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { fetchStandings, fetchPlacement } from '../services/api';
+import { fetchStandings, fetchPlacement, fetchCertificates } from '../services/api';
 import { useLiveEvent, MATCH_EVENTS, TEAM_EVENTS } from '../hooks/useLiveEvents';
-import { Download, FileText, Search, Trophy } from 'lucide-react';
+import { Award, Download, FileText, Search, Trophy } from 'lucide-react';
 import { isSingles, pairNames } from '../lib/tournamentFormat';
 import { useLatestLoad } from '../hooks/useLatestLoad';
 
-export default function StandingsTable({ tournament }) {
+export default function StandingsTable({ tournament, onPrintCertificates }) {
   const [standings, setStandings] = useState([]);
   const [placement, setPlacement] = useState([]);
+  // Urkunden can be printed once the Endplatzierung is decided (after the Finale round)
+  const [placementFinal, setPlacementFinal] = useState(false);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -16,14 +18,17 @@ export default function StandingsTable({ tournament }) {
     const isLatest = beginLoad();
     try {
       // No loading state on refetches, so live updates don't flicker
-      const [data, places] = await Promise.all([
+      const mayBeFinal = tournament.ko_enabled || tournament.is_active === false;
+      const [data, places, certificates] = await Promise.all([
         fetchStandings(tournament.id),
         // The Endplatzierung differs from the Swiss table only once the KO phase began
         tournament.ko_enabled ? fetchPlacement(tournament.id) : Promise.resolve([]),
+        mayBeFinal ? fetchCertificates(tournament.id) : Promise.resolve({ final: false }),
       ]);
       if (isLatest()) {
         setStandings(data);
         setPlacement(places);
+        setPlacementFinal(Boolean(certificates?.final));
       }
     } catch (e) {
       console.error(e);
@@ -78,6 +83,12 @@ export default function StandingsTable({ tournament }) {
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
+          {placementFinal && onPrintCertificates && (
+            <button onClick={onPrintCertificates} className="btn btn-primary px-4">
+              <Award className="w-4 h-4" aria-hidden="true" />
+              <span>Urkunden drucken</span>
+            </button>
+          )}
           {/* Search box */}
           <div className="relative flex-1 sm:w-64">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-faint" aria-hidden="true" />
