@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.8.0](https://github.com/ruben-sch/tt-hobbyturnier/compare/tt-hobbyturnier-v1.7.0...tt-hobbyturnier-v1.8.0) (2026-12-13)
+
+
+### Features
+
+* Urkundendruck aus der Endplatzierung ([#51](https://github.com/ruben-sch/tt-hobbyturnier/issues/51)) ([24753a9](https://github.com/ruben-sch/tt-hobbyturnier/commit/24753a9a26b5a0957abe7cbc0799e579dc37aa41))
+
+
+### Bug Fixes
+
+* Mini-Anmeldung importiert Kinder statt Erziehungsberechtigte ([#52](https://github.com/ruben-sch/tt-hobbyturnier/issues/52)) ([4235e60](https://github.com/ruben-sch/tt-hobbyturnier/commit/4235e602b99d3b84b078e7b88c806127238b0c6a))
+
 ## [1.7.0](https://github.com/ruben-sch/tt-hobbyturnier/compare/tt-hobbyturnier-v1.6.0...tt-hobbyturnier-v1.7.0) (2026-12-11)
 
 
