@@ -20,7 +20,9 @@ def call(mcp_http, clean_db):
         result = res.json()["result"]
         if result.get("isError"):
             return True, result["content"][0]["text"].split(": ", 1)[-1]  # drop "Error executing tool x: "
-        return False, result["structuredContent"]["result"]
+        # Since mcp 2.4 a dict result is the structured content itself; other types stay under "result"
+        content = result["structuredContent"]
+        return False, content["result"] if set(content) == {"result"} else content
     return _call
 
 
