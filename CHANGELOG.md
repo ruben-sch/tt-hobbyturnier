@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.9.0](https://github.com/ruben-sch/tt-hobbyturnier/compare/tt-hobbyturnier-v1.8.0...tt-hobbyturnier-v1.9.0) (2026-12-28)
+
+
+### Features
+
+* Versionsanzeige aus Release-Tag bzw. git describe ([#54](https://github.com/ruben-sch/tt-hobbyturnier/issues/54)) ([cef5b74](https://github.com/ruben-sch/tt-hobbyturnier/commit/cef5b7456774e8a9e2d36ed66405519bc10dbc27))
+
+
+### Bug Fixes
+
+* **test:** MCP-Tests an mcp 2.4 anpassen ([#56](https://github.com/ruben-sch/tt-hobbyturnier/issues/56)) ([c6e0fa1](https://github.com/ruben-sch/tt-hobbyturnier/commit/c6e0fa15bfb02f46091e90360e0dc95548b6e304))
+
 ## [1.8.0](https://github.com/ruben-sch/tt-hobbyturnier/compare/tt-hobbyturnier-v1.7.0...tt-hobbyturnier-v1.8.0) (2026-12-13)
 
 
