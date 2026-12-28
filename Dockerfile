@@ -24,6 +24,14 @@ ENV PYTHONPATH=/app \
     DATABASE_URL=sqlite:////app/data/turnier.db
 EXPOSE 8000
 
+# Set by deploy.yml; last so a new commit only rebuilds this layer. Without them the app says "dev".
+ARG APP_VERSION=""
+ARG GIT_SHA=""
+ARG BUILD_TIME=""
+ENV APP_VERSION=$APP_VERSION \
+    GIT_SHA=$GIT_SHA \
+    BUILD_TIME=$BUILD_TIME
+
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --start-interval=2s \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/server/info', timeout=3)"
 

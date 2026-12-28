@@ -88,6 +88,7 @@ describe('endpoints', () => {
     [() => api.fetchLiveMatches(), '/api/matches/live', undefined, 'Fehler beim Laden der Begegnungen'],
     [() => api.fetchMonitorDashboard(1), '/api/monitors/1/dashboard', undefined, 'Fehler beim Laden der Monitor-Daten'],
     [() => api.fetchServerInfo(), '/api/server/info', undefined, 'Fehler beim Laden der Server-Adresse'],
+    [() => api.fetchVersion(), '/api/server/version', undefined, 'Fehler beim Laden der Version'],
   ];
 
   it.each(cases)('calls endpoint %#', async (call, url, method) => {

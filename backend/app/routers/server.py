@@ -3,6 +3,8 @@ from typing import Optional
 
 from fastapi import APIRouter, Request
 
+from backend.app.version import build_info
+
 router = APIRouter(prefix="/api/server", tags=["Server"])
 
 
@@ -27,3 +29,9 @@ def get_server_info(request: Request):
     ip = get_lan_ip()
     port = request.url.port or 8000
     return {"lan_url": f"http://{ip}:{port}" if ip else None}
+
+
+@router.get("/version")
+def get_version():
+    """Running build: version (release tag or git describe), short commit and build time."""
+    return build_info()

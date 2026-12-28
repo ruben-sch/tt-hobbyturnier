@@ -220,3 +220,10 @@ export async function fetchServerInfo() {
   if (!res.ok) throw new Error("Fehler beim Laden der Server-Adresse");
   return res.json();
 }
+
+// Running build: { version, sha, built_at } (see backend/app/version.py)
+export async function fetchVersion() {
+  const res = await fetch(`${API_BASE}/server/version`);
+  if (!res.ok) throw new Error("Fehler beim Laden der Version");
+  return res.json();
+}

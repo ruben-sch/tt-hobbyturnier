@@ -47,6 +47,7 @@ vi.mock('./components/KOBracket', () => stub('KOBracket'));
 vi.mock('./components/RoundHistory', () => stub('RoundHistory'));
 vi.mock('./components/AdminDashboard', () => stub('AdminDashboard'));
 vi.mock('./components/PrintableSheets', () => stub('PrintableSheets'));
+vi.mock('./components/VersionFooter', () => ({ default: () => <footer>VersionFooter</footer> }));
 vi.mock('./components/AdminPinPrompt', () => ({
   default: ({ title = 'Turnierleitung' }) => <div>{`AdminPinPrompt ${title}`}</div>,
 }));
@@ -221,8 +222,10 @@ describe('App', () => {
       render(<App />);
 
       expect(await screen.findByText('HallenMonitor: Jugend+Hobby')).toBeInTheDocument();
+      expect(screen.queryByText('VersionFooter')).not.toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Ergebniseingabe' }));
       expect(screen.getByText('TableScorer: Jugend+Hobby')).toBeInTheDocument();
+      expect(screen.getByText('VersionFooter')).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Tabelle' }));
       expect(screen.getByText('StandingsTable: Jugend')).toBeInTheDocument();
       expect(window.location.search).toBe('?tab=standings');
