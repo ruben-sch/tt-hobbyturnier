@@ -29,13 +29,13 @@ def _column_kind(header: str) -> Optional[str]:
         return "gender"
     if "vorname" in h:
         return "first_name"
-    if "nachname" in h or "familienname" in h:
+    if "nachname" in h or "familienname" in h:  # also "Vor- und Nachname", read as one name
         return "last_name"
     if "spieler 2" in h or "spieler2" in h:
         return "player2"
     if "spieler 1" in h or "spieler1" in h:
         return "player1"
-    if h in ("name", "spieler", "teilnehmer", "teilnehmerin") or h.startswith("name ") or "vor- und nach" in h:
+    if h in ("name", "spieler", "teilnehmer", "teilnehmerin") or h.startswith("name "):
         return "name"
     if h in ("team", "teamname", "mannschaft"):
         return "name"

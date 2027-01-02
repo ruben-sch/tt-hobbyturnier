@@ -1,5 +1,6 @@
 """Altersklassen/Geschlecht, the registration import and the top 4 per class (Vereinsturniere 2027)."""
 import io
+from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -29,18 +30,27 @@ def test_parse_age_classes():
         AgeClass("Senioren", None, 1976),
     ]
     assert parse_age_classes(None) == []
-    for bad in ("AK I 2014-2015", "AK I: -", "AK I: 2016-2014"):
-        with pytest.raises(ValueError):
+    assert parse_age_classes("U12: 2015-2015") == [AgeClass("U12", 2015, 2015)]
+    for bad in ("AK I 2014-2015", "AK I: -"):
+        with pytest.raises(ValueError, match="„AK I.*“ nicht lesbar. Format: Name: Jahrgang von-bis"):
             parse_age_classes(bad)
+    with pytest.raises(ValueError, match="2016 liegt nach 2014"):
+        parse_age_classes("AK I: 2016-2014")
 
 
 @pytest.mark.parametrize("raw, iso", [
     ("24.03.2016", "2016-03-24"), ("2016-03-24", "2016-03-24"), ("24/03/2016", "2016-03-24"),
-    ("24.03.16", "2016-03-24"), ("01.01.70", "1970-01-01"), ("24.03.2016 00:00:00", "2016-03-24"),
+    ("24.03.16", "2016-03-24"), ("01.01.70", "1970-01-01"), ("24.03.30", "1930-03-24"),
+    ("24.03.2016 00:00:00", "2016-03-24"),
     ("", None), (None, None),
 ])
 def test_normalize_birth_date(raw, iso):
     assert normalize_birth_date(raw) == iso
+
+
+def test_a_two_digit_year_of_this_year_stays_in_this_century():
+    this_year = date.today().year
+    assert normalize_birth_date(f"01.01.{this_year % 100:02d}") == f"{this_year}-01-01"
 
 
 def test_unreadable_birth_date():
@@ -85,6 +95,23 @@ def test_top_per_class_keeps_the_placement_order_and_the_class_order():
     ]  # player 7 is 5th in AK II männlich
 
 
+def test_top_per_class_orders_the_genders_like_the_kreis_report():
+    players = {1: SimpleNamespace(birth_date=None, gender="d"), 2: SimpleNamespace(birth_date=None, gender="w"),
+               3: SimpleNamespace(birth_date=None, gender="m"), 4: SimpleNamespace(birth_date=None, gender=None)}
+    placement = [{"team_id": i, "place": i} for i in (1, 2, 3, 4)]
+    assert [r["class"] for r in top_per_class(placement, players, [])] == [
+        "männlich", "weiblich", "divers", "ohne Geschlecht"]  # not placement or alphabetical order
+
+
+def test_top_per_class_puts_players_without_gender_into_their_age_class():
+    classes = parse_age_classes("AK I: 2014-2015\nAK II: 2016-")
+    players = {1: SimpleNamespace(birth_date="2016-01-01", gender="m"),
+               2: SimpleNamespace(birth_date="2014-01-01", gender=None)}
+    placement = [{"team_id": 1, "place": 1}, {"team_id": 2, "place": 2}]
+    assert [r["class"] for r in top_per_class(placement, players, classes)] == [
+        "AK I ohne Geschlecht", "AK II männlich"]
+
+
 def test_read_a_google_forms_sheet():
     text = ("Zeitstempel,Vorname,Nachname,Geburtsdatum,Geschlecht,E-Mail der Eltern\n"
             "01.12.2026 10:00:00,Lena,Maier,24.03.2016,weiblich,a@b.de\n"
@@ -116,10 +143,55 @@ def test_read_fixed_layouts():
     assert [r["name"] for r in read_registrations("Name\nAnna\nBernd")] == ["Anna", "Bernd"]
     teams = read_registrations("Teamname;Spieler1;Spieler2\nAsse;A;B")
     assert teams == [{"name": "Asse", "player1": "A", "player2": "B", "birth_date": "", "gender": ""}]
-    assert read_registrations("Asse;A;B")[0]["player2"] == "B"
+    assert read_registrations("Asse;A;B")[0] == {
+        "name": "Asse", "player1": "A", "player2": "B", "birth_date": "", "gender": ""}
     assert read_registrations("") == []
     assert read_registrations("Name des Kindes;Geschlecht\nLea;w")[0] == {
         "name": "Lea", "player1": "", "player2": "", "birth_date": "", "gender": "w"}
+
+
+@pytest.mark.parametrize("header", [
+    "Name", "Spieler", "Teilnehmer", "Teilnehmerin", "Name des Kindes", "Vor- und Nachname"])
+def test_a_name_column_is_found_after_other_columns(header):
+    rows = read_registrations(f"Geburtsdatum;{header}\n24.03.2016;Lea Berg\n")
+    assert [(r["name"], r["birth_date"]) for r in rows] == [("Lea Berg", "24.03.2016")]
+
+
+@pytest.mark.parametrize("header", ["Team", "Teamname", "Mannschaft"])
+def test_a_team_column_is_found_after_the_players(header):
+    rows = read_registrations(f"Spieler 1;Spieler 2;{header}\nAnna;Bernd;Asse\n")
+    assert rows == [{"name": "Asse", "player1": "Anna", "player2": "Bernd", "birth_date": "", "gender": ""}]
+
+
+@pytest.mark.parametrize("text", [
+    "Vorname;Familienname\nLea;Berg", "Vorname;Geburtsdatum\nLea Berg;2016", "Nachname;Geburtsdatum\nLea Berg;2016",
+    "Vorname\nLea Berg",
+])
+def test_first_or_last_name_alone_makes_a_header(text):
+    assert [r["name"] for r in read_registrations(text)] == ["Lea Berg"]
+
+
+def test_a_fixed_header_cell_with_another_known_column_is_a_header():
+    assert read_registrations("Name;Geburtsdatum\nLea;24.03.2016")[0]["birth_date"] == "24.03.2016"
+
+
+def test_the_first_column_of_a_kind_wins():
+    assert read_registrations("Name;Name Verein;Geburtsdatum\nLea;TTC;2016")[0]["name"] == "Lea"
+
+
+def test_a_fixed_header_with_one_unknown_column_keeps_the_fixed_layout():
+    assert read_registrations("Name;Verein\nAnna;TTC")[0] == {
+        "name": "Anna", "player1": "TTC", "player2": "", "birth_date": "", "gender": ""}
+
+
+@pytest.mark.parametrize("text, names", [
+    ("\nVorname;Nachname\nLea;Berg\n", ["Lea Berg"]),           # blank line before the header
+    ("Vorname;Nachname,Rufname\nLea;Berg\n", ["Lea Berg"]),      # as many ; as , counts as ;
+    ("Vorname;Nachname;Notiz, frei\nLea;Berg;x\n", ["Lea Berg"]),
+    ("Vorname,Nachname,Notiz; frei\nLea,Berg,x\n", ["Lea Berg"]),  # more , than ;
+])
+def test_the_delimiter_comes_from_the_header_line(text, names):
+    assert [r["name"] for r in read_registrations(text)] == names
 
 
 # --- API -----------------------------------------------------------------------------------------
