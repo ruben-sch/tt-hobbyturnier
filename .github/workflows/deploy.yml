@@ -3,7 +3,7 @@ name: Deploy
 # Same pattern as teamtafel: push on main -> staging, published release -> production.
 # Repo secrets: HETZNER_HOST, HETZNER_USER, HETZNER_SSH_KEY
 # Secrets per GitHub environment (staging, production):
-#   APP_HOST      subdomain, e.g. turnier.schwarzpost.de / staging.turnier.schwarzpost.de
+#   APP_HOST      subdomain, e.g. turniere.schwarzpost.de / staging.turniere.schwarzpost.de
 #   TT_ADMIN_PIN  admin PIN of new tournaments (long and random, no quotes)
 on:
   push:
