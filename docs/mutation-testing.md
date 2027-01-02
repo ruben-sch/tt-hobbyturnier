@@ -67,4 +67,5 @@ frontend = Stryker's "% Mutation score total".
 | Date       | Commit    | Backend (mutmut)                       | Frontend (Stryker)   | Notes |
 |------------|-----------|----------------------------------------|----------------------|-------|
 | 2026-12-01 | `01b2fe0` | 96.9 % (2721/2808, 52 survived, 14 ?) | 67.6 % (680 survived)| First run. Gaps: `mcp_auth._load` token kind, `_issue` cleanup, `add_deciding_doubles`, `StandingsTable` |
-| 2026-12-10 | (this PR) | `mcp_auth` only: `_load`/`_issue` gaps closed | `StandingsTable` 47 % → 84 % | Partial runs; other modules unchanged |
+| 2026-12-10 | `#49` | `mcp_auth` only: `_load`/`_issue` gaps closed | `StandingsTable` 47 % → 84 % | Partial runs; other modules unchanged |
+| 2027-01-02 | `d1ab3d2` | 94.2 % (3375/3583, 166 survived, 16 ?) | 69.1 % (804 survived) | Release 1.9.0. New modules pull the backend down: `archive_pdf` 35, `participant_import` 28, `mcp_server` 14, `standings_csv_header` 14, `version` 11, `player_classes` 11 survivors. Frontend: `Certificates` 67 %; `AdminDashboard`, `HallenMonitor`, `TableScorer` 62–64 % |
